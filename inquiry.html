@@ -81,7 +81,7 @@
 </div>
 
 <script>
-const GAS_URL = "https://script.google.com/macros/s/AKfycbyjrJ1fR_XUZUrHw3adIFxx47G9gRGeTwQn1OY1Xw_VtZxFBxyPe9k1QZN7-fBD8dQ/exec";
+const GAS_URL = "https://script.google.com/macros/s/AKfycbyirJT1fR_XUZUrHw3adIFxx47G9gRRGeTwQniOYiXw_VtZxfBxyPRe9kIQZN7-fBD8dQ/exec";
 const $ = id => document.getElementById(id);
 let currentData = [];
 
@@ -151,7 +151,8 @@ async function handleSearch() {
     try {
         const res = await fetch(GAS_URL + '?action=search&teacher=' + encodeURIComponent(teacher));
         const result = await res.json();
-        const data = (result && result.data) || [];
+        /* 略過試算表裡的範本／說明列（日期欄不是有效日期者），只呈現真正的巡堂紀錄 */
+        const data = ((result && result.data) || []).filter(r => r && !isNaN(new Date(r.date_observe)));
         currentData = data;
         if (!data.length) {
             $('status').textContent = '查無資料';

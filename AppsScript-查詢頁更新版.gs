@@ -1,19 +1,24 @@
 /**
- * 溪海國小智慧巡堂 — 查詢頁 Apps Script 更新版（選用）
+ * 溪海國小智慧巡堂 — Apps Script 完整更新版（選用）
  * ============================================================
- * 用途：讓 inquiry.html 查詢結果多帶「節次、班級、具體建議」三個欄位。
- *      新版 inquiry.html 已預留：回傳有這三欄就會自動顯示，沒有就維持原樣，
- *      所以只換這支程式、不換頁面也安全；換頁面、不換這支程式也安全。
+ * 背景：巡堂表單（index.html）與查詢頁（inquiry.html）共用「同一支」Apps Script、
+ *      同一條 /exec 端點：表單用 doPost 寫入，查詢頁用 doGet 讀取。
+ *      本檔是這支程式的完整取代版，doPost 與 doGet 都包含，可整份貼上取代。
+ *
+ * 用途：讓查詢結果多帶「節次、班級、具體建議」三個欄位。
+ *      新版 inquiry.html 已預留：回傳有這三欄就自動顯示，沒有就維持原樣。
+ *      不換這支程式，新版頁面照常運作；本更新純屬選用。
  *
  * 安裝方式（重要：網址不能變）
- * 1. 打開「查詢系統」用的那個 Apps Script 專案（不是表單送出用的那支）。
+ * 1. 打開巡堂系統的那個 Apps Script 專案。
  * 2. 先把舊程式碼整份複製到別處備份。
  * 3. 把本檔內容整份貼上、取代舊程式碼；依下方 CONFIG 改成您的試算表設定。
  * 4. 部署 → 管理部署作業 → 選現有的部署 → 編輯（鉛筆圖示）→ 版本選「新版本」→ 部署。
- *    這樣 /exec 網址不變，頁面不用改。
+ *    這樣 /exec 網址不變，兩個頁面都不用再改。
  *
  * 若您的試算表欄位順序與 COLUMN_KEYS 不同，請只改 COLUMN_KEYS 這一行，
  * 依您試算表「實際的欄位由左到右順序」填入對應的鍵名；沒有的欄位填 ''。
+ * （doPost 寫入與 doGet 讀取共用同一份對照，不會寫錯欄。）
  */
 
 // ===== CONFIG：請依您的試算表調整 =====
@@ -31,16 +36,32 @@ function getSheet_() {
   return ss.getSheetByName(SHEET_NAME);
 }
 
+/** 表單送出：把一筆巡堂紀錄附加到試算表最後一列 */
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    const row = COLUMN_KEYS.map(key => {
+      if (key === 'timestamp') return new Date();
+      if (!key) return '';
+      return data[key] !== undefined ? data[key] : '';
+    });
+    getSheet_().appendRow(row);
+    return json_({ status: 'success' });
+  } catch (err) {
+    return json_({ status: 'error', message: String(err) });
+  }
+}
+
+/** 查詢頁讀取：action=search 回傳 JSON；action=export 下載 CSV */
 function doGet(e) {
   const action = (e.parameter.action || 'search').toString();
   const teacher = (e.parameter.teacher || '').toString().trim();
 
   if (action === 'export') return exportCsv_(teacher);
 
-  // action=search：回傳全部紀錄（teacher 有值時只回該教師）
   const rows = readRows_();
   const data = teacher ? rows.filter(r => String(r.teacher_name || '').includes(teacher)) : rows;
-  return json_({ result: 'success', data: data });
+  return json_({ status: 'success', data: data });
 }
 
 function exportCsv_(teacher) {
