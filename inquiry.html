@@ -95,7 +95,7 @@
 <div id="card-modal" class="fixed inset-0 z-50 items-center justify-center bg-black/50 p-3" style="align-items:flex-start; overflow-y:auto;">
     <div class="w-full max-w-xl my-6">
         <div id="feedback-card" style="background:#ffffff; border-radius:16px; box-shadow:0 10px 25px rgba(0,0,0,.15); overflow:hidden; border-top:8px solid #4fd1c5; font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;">
-            <img src="card-art.webp" alt="課堂溫馨插畫" style="display:block; width:100%; height:auto;">
+            <img id="fc-art" src="card-art.webp" alt="課堂溫馨插畫" style="display:block; width:100%; height:auto;">
             <div style="background:#e6fffa; padding:26px 20px; text-align:center;">
                 <div style="margin:0; color:#234e52; font-size:22px; font-weight:900; letter-spacing:2px;">✨ 溪海國小 課堂溫馨回饋 ✨</div>
                 <div id="fc-meta" style="color:#4a5568; font-size:13px; margin-top:8px; font-weight:700;"></div>
@@ -229,6 +229,7 @@ function openCard(i) {
     const r = currentData[i];
     if (!r) return;
     cardRecord = r;
+    $('fc-art').src = Math.random() < 0.5 ? 'card-art.webp' : 'card-art2.webp';
     $('fc-meta').textContent = fmtDate(r.date_observe) + '　' + (r.period || '') + '　' + (r.grade_class || '') + '　' + (r.subject || '');
     $('fc-teacher').textContent = r.teacher_name || '';
     $('fc-highlights').textContent = r.teaching_highlights || '（無）';
