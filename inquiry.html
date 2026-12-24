@@ -97,7 +97,8 @@ const BASE_COLS = [
 const OPTIONAL_COLS = [
     { key: 'period', label: '節次', after: 'date_observe' },
     { key: 'grade_class', label: '班級', after: 'teacher_name' },
-    { key: 'suggestions', label: '具體建議', after: 'teaching_highlights' }
+    { key: 'suggestions', label: '具體建議', after: 'teaching_highlights' },
+    { key: 'ai_feedback', label: 'AI回饋', after: 'suggestions' }
 ];
 function activeCols(data) {
     const cols = BASE_COLS.slice();
