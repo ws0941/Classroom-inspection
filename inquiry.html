@@ -48,6 +48,7 @@
                 class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500">
             <button id="search-btn" class="px-6 py-3 rounded-xl bg-blue-600 text-white font-bold shadow hover:bg-blue-700 active:scale-95 transition">查詢</button>
             <button id="export-btn" class="px-6 py-3 rounded-xl bg-emerald-600 text-white font-bold shadow hover:bg-emerald-700 active:scale-95 transition">📥 匯出 CSV</button>
+            <button id="lock-btn" class="px-4 py-3 rounded-xl bg-slate-200 text-slate-600 font-bold shadow-sm active:scale-95 transition">🔒 更換密碼</button>
         </div>
 
         <!-- 彙總統計（有資料時顯示） -->
@@ -88,6 +89,20 @@
                 <tbody id="tbody"></tbody>
             </table>
         </div>
+    </div>
+</div>
+
+<!-- 查詢密碼閘門 -->
+<div id="gate" class="fixed inset-0 z-50 items-center justify-center bg-slate-900/60 p-4" style="display:none;">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-7 text-center">
+        <div class="text-4xl mb-2">🔒</div>
+        <h2 class="text-xl font-black text-slate-800 mb-1">巡堂紀錄查詢</h2>
+        <p class="text-sm text-slate-500 font-bold mb-5">請輸入查詢密碼後繼續</p>
+        <input id="gate-input" type="password" inputmode="text" autocomplete="current-password"
+            class="w-full border-2 border-slate-200 rounded-xl px-4 py-3 text-center text-lg font-bold outline-none focus:border-teal-500 mb-3" placeholder="查詢密碼">
+        <p id="gate-msg" class="text-sm font-bold text-rose-500 mb-3" style="display:none;"></p>
+        <button id="gate-btn" class="w-full py-3 rounded-xl bg-teal-600 text-white font-black shadow active:scale-95 transition">解鎖查詢</button>
+        <p class="text-xs text-slate-400 font-bold mt-4">密碼只會送到學校的 Apps Script 驗證，不會存在網頁裡。</p>
     </div>
 </div>
 
@@ -197,8 +212,14 @@ async function handleSearch() {
     const teacher = $('teacher-input').value.trim();
     $('status').textContent = '查詢中...';
     try {
-        const res = await fetch(GAS_URL + '?action=search&teacher=' + encodeURIComponent(teacher));
+        const res = await fetch(GAS_URL + '?action=search&teacher=' + encodeURIComponent(teacher) + '&code=' + encodeURIComponent(inquiryCode));
         const result = await res.json();
+        if (!result || result.status !== 'success') {
+            const msg = (result && result.message) || '查詢失敗';
+            if (msg.indexOf('密碼') !== -1) { lockPage(msg); return; }
+            $('status').textContent = msg;
+            return;
+        }
         /* 略過試算表裡的範本／說明列（日期欄不是有效日期者），只呈現真正的巡堂紀錄 */
         const data = ((result && result.data) || []).filter(r => r && !isNaN(new Date(r.date_observe)));
         currentData = data;
@@ -220,7 +241,7 @@ $('search-btn').addEventListener('click', handleSearch);
 $('teacher-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleSearch(); });
 $('export-btn').addEventListener('click', () => {
     const teacher = $('teacher-input').value.trim();
-    window.open(GAS_URL + '?action=export&teacher=' + encodeURIComponent(teacher), '_blank');
+    window.open(GAS_URL + '?action=export&teacher=' + encodeURIComponent(teacher) + '&code=' + encodeURIComponent(inquiryCode), '_blank');
 });
 
 /* ---------- 回饋卡 ---------- */
@@ -252,7 +273,38 @@ $('card-copy').addEventListener('click', async () => {
     setTimeout(() => $('card-copy').textContent = '📋 複製文字', 2000);
 });
 
-handleSearch();
+/* ---------- 查詢密碼閘門 ---------- */
+let inquiryCode = '';
+try { inquiryCode = sessionStorage.getItem('xihai_inquiry_code') || ''; } catch (e) {}
+function showGate(msg) {
+    const g = $('gate');
+    g.style.display = 'flex';
+    if (msg) { $('gate-msg').textContent = msg; $('gate-msg').style.display = 'block'; }
+    setTimeout(() => $('gate-input').focus(), 100);
+}
+function lockPage(msg) {
+    inquiryCode = '';
+    try { sessionStorage.removeItem('xihai_inquiry_code'); } catch (e) {}
+    currentData = [];
+    $('tbody').innerHTML = ''; $('thead-row').innerHTML = '';
+    $('status').textContent = '請輸入查詢密碼';
+    showGate(msg || '密碼錯誤，請重新輸入');
+}
+function unlock() {
+    const v = $('gate-input').value.trim();
+    if (!v) { $('gate-msg').textContent = '請先輸入密碼'; $('gate-msg').style.display = 'block'; return; }
+    inquiryCode = v;
+    try { sessionStorage.setItem('xihai_inquiry_code', v); } catch (e) {}
+    $('gate').style.display = 'none';
+    $('gate-input').value = '';
+    $('gate-msg').style.display = 'none';
+    handleSearch();
+}
+$('gate-btn').addEventListener('click', unlock);
+$('lock-btn').addEventListener('click', () => lockPage());
+$('gate-input').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+
+if (inquiryCode) { handleSearch(); } else { $('status').textContent = '請輸入查詢密碼'; showGate(); }
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
