@@ -1,90 +1,184 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>智慧巡堂紀錄查詢系統</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>溪海國小 | 智慧巡堂紀錄查詢系統</title>
+<meta name="theme-color" content="#0f7668">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    body { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+    @media (max-width: 640px) {
+        #records-table thead { display: none; }
+        #records-table, #records-table tbody, #records-table tr, #records-table td { display: block; width: 100%; }
+        #records-table tr { border: 1px solid #e2e8f0; border-radius: 16px; margin-bottom: 12px; padding: 10px 14px; background: #ffffff; }
+        #records-table td { border: none !important; padding: 5px 0 !important; display: flex; gap: 10px; }
+        #records-table td::before { content: attr(data-label); font-weight: 800; color: #0f7668; min-width: 52px; flex-shrink: 0; font-size: 13px; padding-top: 1px; }
+    }
+</style>
 </head>
-<body class="bg-slate-100 min-h-screen py-8 font-sans">
-    <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-xl p-6 border border-slate-200">
-        <h2 class="text-2xl font-bold text-slate-800 mb-6 flex items-center">
-            <span class="mr-2">🔍</span> 巡堂紀錄查詢與匯出
-        </h2>
+<body class="min-h-screen bg-slate-100 py-6 px-3">
 
-        <!-- 搜尋與匯出區塊 -->
-        <div class="flex flex-col md:flex-row gap-4 mb-6">
-            <input type="text" id="teacherSearch" placeholder="輸入教師姓名查詢..." class="flex-grow p-3 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500">
-            <button onclick="handleSearch()" class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition">查詢</button>
-            <button onclick="exportToCsv()" class="bg-emerald-600 text-white px-6 py-3 rounded-lg hover:bg-emerald-700 transition">📥 匯出 CSV</button>
+<div class="max-w-4xl mx-auto">
+    <div class="bg-white rounded-3xl shadow-lg p-6">
+        <div class="flex items-start justify-between gap-3 flex-wrap">
+            <div>
+                <h1 class="text-2xl font-black text-slate-800">🔍 巡堂紀錄查詢與匯出</h1>
+                <p class="text-teal-800/60 font-bold text-sm mt-1">溪海國小智慧巡堂・用數據點亮教學</p>
+            </div>
+            <a href="index.html" class="px-4 py-2 rounded-xl bg-teal-50 text-teal-800 font-bold text-sm hover:bg-teal-100 transition">← 回巡堂表單</a>
         </div>
 
-        <!-- 查詢結果列表 -->
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left text-slate-600">
-                <thead class="text-xs text-slate-700 uppercase bg-slate-100">
-                    <tr>
-                        <th class="px-4 py-3">日期</th>
-                        <th class="px-4 py-3">教師</th>
-                        <th class="px-4 py-3">科目</th>
-                        <th class="px-4 py-3">互動</th>
-                        <th class="px-4 py-3">專注</th>
-                        <th class="px-4 py-3">亮點</th>
-                    </tr>
+        <!-- 查詢列 -->
+        <div class="flex flex-col md:flex-row gap-3 mt-5">
+            <input type="text" id="teacher-input" placeholder="輸入教師姓名查詢..."
+                class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500">
+            <button id="search-btn" class="px-6 py-3 rounded-xl bg-blue-600 text-white font-bold shadow hover:bg-blue-700 active:scale-95 transition">查詢</button>
+            <button id="export-btn" class="px-6 py-3 rounded-xl bg-emerald-600 text-white font-bold shadow hover:bg-emerald-700 active:scale-95 transition">📥 匯出 CSV</button>
+        </div>
+
+        <!-- 彙總統計（有資料時顯示） -->
+        <div id="stats" class="hidden mt-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="rounded-2xl bg-teal-50 px-4 py-3 text-center">
+                    <div class="text-xs font-bold text-teal-700">總筆數</div>
+                    <div id="stat-count" class="text-2xl font-black text-teal-900">0</div>
+                </div>
+                <div class="rounded-2xl bg-teal-50 px-4 py-3 text-center">
+                    <div class="text-xs font-bold text-teal-700">平均互動</div>
+                    <div id="stat-interaction" class="text-2xl font-black text-teal-900">–</div>
+                </div>
+                <div class="rounded-2xl bg-teal-50 px-4 py-3 text-center">
+                    <div class="text-xs font-bold text-teal-700">平均專注</div>
+                    <div id="stat-engagement" class="text-2xl font-black text-teal-900">–</div>
+                </div>
+                <div class="rounded-2xl bg-teal-50 px-4 py-3 text-center">
+                    <div class="text-xs font-bold text-teal-700">涵蓋教師</div>
+                    <div id="stat-teachers" class="text-2xl font-black text-teal-900">0</div>
+                </div>
+            </div>
+            <div class="mt-3 rounded-2xl bg-amber-50 px-4 py-3">
+                <span class="text-xs font-bold text-amber-700">最常出現的教學亮點：</span>
+                <span id="stat-highlights" class="text-sm font-bold text-amber-900">–</span>
+            </div>
+        </div>
+
+        <!-- 狀態訊息 -->
+        <p id="status" class="mt-5 text-sm font-bold text-slate-500">查詢中...</p>
+
+        <!-- 紀錄表 -->
+        <div class="overflow-x-auto mt-2">
+            <table id="records-table" class="w-full text-sm">
+                <thead>
+                    <tr id="thead-row" class="text-left text-teal-900 border-b-2 border-teal-100"></tr>
                 </thead>
-                <tbody id="resultBody">
-                    <!-- 資料將透過 JavaScript 動態載入 -->
-                </tbody>
+                <tbody id="tbody"></tbody>
             </table>
         </div>
     </div>
+</div>
 
-    <script>
-        // 請確保此處的 URL 與您 Google Apps Script 部署的 Web App URL 完全一致
-        const GAS_URL = "https://script.google.com/macros/s/AKfycbyirJT1fR_XUZUrHw3adIFxx47G9gRRGeTwQniOYiXw_VtZxfBxyPRe9kIQZN7-fBD8dQ/exec";
+<script>
+const GAS_URL = "https://script.google.com/macros/s/AKfycbyjrJ1fR_XUZUrHw3adIFxx47G9gRGeTwQn1OY1Xw_VtZxFBxyPe9k1QZN7-fBD8dQ/exec";
+const $ = id => document.getElementById(id);
+let currentData = [];
 
-        // 查詢功能
-        async function handleSearch() {
-            const teacher = document.getElementById('teacherSearch').value;
-            const body = document.getElementById('resultBody');
-            body.innerHTML = '<tr><td colspan="6" class="text-center py-4">查詢中...</td></tr>';
-
-            try {
-                const response = await fetch(`${GAS_URL}?action=search&teacher=${encodeURIComponent(teacher)}`);
-                const result = await response.json();
-                
-                body.innerHTML = '';
-                if (result.data.length === 0) {
-                    body.innerHTML = '<tr><td colspan="6" class="text-center py-4">查無資料</td></tr>';
-                    return;
-                }
-
-                result.data.forEach(row => {
-                    body.innerHTML += `
-                        <tr class="border-b hover:bg-slate-50">
-                            <td class="px-4 py-3">${row.date_observe}</td>
-                            <td class="px-4 py-3 font-bold text-slate-800">${row.teacher_name}</td>
-                            <td class="px-4 py-3">${row.subject}</td>
-                            <td class="px-4 py-3">${row.interaction_score}</td>
-                            <td class="px-4 py-3">${row.engagement_score}</td>
-                            <td class="px-4 py-3 truncate max-w-[200px]">${row.teaching_highlights}</td>
-                        </tr>
-                    `;
-                });
-            } catch (err) {
-                body.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-red-500">連線錯誤，請檢查部署狀態</td></tr>';
-            }
+/* 欄位定義：base 為原版欄位；optional 僅在 Apps Script 回傳有該欄位時才顯示 */
+const BASE_COLS = [
+    { key: 'date_observe', label: '日期' },
+    { key: 'teacher_name', label: '教師' },
+    { key: 'subject', label: '科目' },
+    { key: 'interaction_score', label: '互動' },
+    { key: 'engagement_score', label: '專注' },
+    { key: 'teaching_highlights', label: '亮點' }
+];
+const OPTIONAL_COLS = [
+    { key: 'period', label: '節次', after: 'date_observe' },
+    { key: 'grade_class', label: '班級', after: 'teacher_name' },
+    { key: 'suggestions', label: '具體建議', after: 'teaching_highlights' }
+];
+function activeCols(data) {
+    const cols = BASE_COLS.slice();
+    OPTIONAL_COLS.forEach(oc => {
+        if (data.some(r => r[oc.key] !== undefined && r[oc.key] !== null && String(r[oc.key]) !== '')) {
+            const idx = cols.findIndex(c => c.key === oc.after);
+            cols.splice(idx + 1, 0, { key: oc.key, label: oc.label });
         }
+    });
+    return cols;
+}
 
-        // 匯出功能
-        function exportToCsv() {
-            const teacher = document.getElementById('teacherSearch').value;
-            const url = `${GAS_URL}?action=export&teacher=${encodeURIComponent(teacher)}`;
-            window.open(url, '_blank');
+function fmtDate(v) {
+    if (!v) return '';
+    const d = new Date(v);
+    if (isNaN(d)) return String(v);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function renderStats(data) {
+    if (!data.length) { $('stats').classList.add('hidden'); return; }
+    $('stats').classList.remove('hidden');
+    $('stat-count').textContent = data.length;
+    const avg = key => {
+        const vals = data.map(r => parseFloat(r[key])).filter(n => !isNaN(n));
+        return vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : '–';
+    };
+    $('stat-interaction').textContent = avg('interaction_score');
+    $('stat-engagement').textContent = avg('engagement_score');
+    $('stat-teachers').textContent = new Set(data.map(r => r.teacher_name).filter(Boolean)).size;
+    const freq = {};
+    data.forEach(r => String(r.teaching_highlights || '').split(',').map(s => s.trim()).filter(Boolean)
+        .forEach(h => freq[h] = (freq[h] || 0) + 1));
+    const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    $('stat-highlights').textContent = top.length ? top.map(([h, n]) => h + '（' + n + ' 次）').join('、') : '–';
+}
+
+function renderTable(data) {
+    const cols = activeCols(data);
+    $('thead-row').innerHTML = cols.map(c => '<th class="py-2.5 pr-3 font-black whitespace-nowrap">' + c.label + '</th>').join('');
+    $('tbody').innerHTML = data.map(r => '<tr class="border-b border-slate-100 align-top">' + cols.map(c => {
+        let v = r[c.key];
+        if (c.key === 'date_observe') v = fmtDate(v);
+        return '<td data-label="' + c.label + '" class="py-2.5 pr-3 text-slate-700">' + (v === undefined || v === null ? '' : String(v)) + '</td>';
+    }).join('') + '</tr>').join('');
+}
+
+async function handleSearch() {
+    const teacher = $('teacher-input').value.trim();
+    $('status').textContent = '查詢中...';
+    try {
+        const res = await fetch(GAS_URL + '?action=search&teacher=' + encodeURIComponent(teacher));
+        const result = await res.json();
+        const data = (result && result.data) || [];
+        currentData = data;
+        if (!data.length) {
+            $('status').textContent = '查無資料';
+            $('tbody').innerHTML = ''; $('thead-row').innerHTML = '';
+            renderStats(data);
+            return;
         }
+        $('status').textContent = '目前共有 ' + data.length + ' 筆巡堂紀錄';
+        renderStats(data);
+        renderTable(data);
+    } catch (e) {
+        $('status').textContent = '查詢錯誤，請檢查部署狀態';
+    }
+}
 
-        // 頁面載入時自動執行一次查詢
-        handleSearch();
-    </script>
+$('search-btn').addEventListener('click', handleSearch);
+$('teacher-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleSearch(); });
+$('export-btn').addEventListener('click', () => {
+    const teacher = $('teacher-input').value.trim();
+    window.open(GAS_URL + '?action=export&teacher=' + encodeURIComponent(teacher), '_blank');
+});
+
+handleSearch();
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
 </body>
 </html>
