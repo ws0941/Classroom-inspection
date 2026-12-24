@@ -17,6 +17,17 @@
         #records-table td { border: none !important; padding: 5px 0 !important; display: flex; gap: 10px; }
         #records-table td::before { content: attr(data-label); font-weight: 800; color: #0f7668; min-width: 52px; flex-shrink: 0; font-size: 13px; padding-top: 1px; }
     }
+    .card-btn { padding: 6px 12px; border-radius: 10px; background: #f0fdfa; border: 1.5px solid #5eead4;
+        color: #115e59; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .card-btn:active { transform: scale(.95); }
+    #card-modal { display: none; }
+    #card-modal.open { display: flex; }
+    @media print {
+        body * { visibility: hidden; }
+        #feedback-card, #feedback-card * { visibility: visible; }
+        #feedback-card { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; }
+        .no-print { display: none !important; }
+    }
 </style>
 </head>
 <body class="min-h-screen bg-slate-100 py-6 px-3">
@@ -80,6 +91,39 @@
     </div>
 </div>
 
+<!-- 回饋卡 Modal -->
+<div id="card-modal" class="fixed inset-0 z-50 items-center justify-center bg-black/50 p-3" style="align-items:flex-start; overflow-y:auto;">
+    <div class="w-full max-w-xl my-6">
+        <div id="feedback-card" style="background:#ffffff; border-radius:16px; box-shadow:0 10px 25px rgba(0,0,0,.15); overflow:hidden; border-top:8px solid #4fd1c5; font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;">
+            <div style="background:#e6fffa; padding:26px 20px; text-align:center;">
+                <div style="margin:0; color:#234e52; font-size:22px; font-weight:900; letter-spacing:2px;">✨ 溪海國小 課堂溫馨回饋 ✨</div>
+                <div id="fc-meta" style="color:#4a5568; font-size:13px; margin-top:8px; font-weight:700;"></div>
+            </div>
+            <div style="padding:28px 26px;">
+                <p style="font-size:17px; color:#2d3748; margin:0 0 10px;"><b id="fc-teacher"></b> 老師，您好：</p>
+                <p style="color:#4a5568; font-size:15px; line-height:1.6; margin:0;">感謝您在課堂上的用心付出。以下是本次教學觀察的亮點與回饋，希望能為您的教學帶來滿滿的正能量！</p>
+                <div style="background:#f8fafc; border-radius:8px; padding:18px; margin:22px 0; border-left:4px solid #90cdf4;">
+                    <div style="color:#2b6cb0; font-size:15px; font-weight:900; margin-bottom:8px;">🌟 觀察亮點</div>
+                    <p id="fc-highlights" style="color:#4a5568; font-size:15px; margin:0; line-height:1.6;"></p>
+                </div>
+                <div style="background:#fffaf0; border-left:5px solid #ed8936; border-radius:0 8px 8px 0; padding:20px; margin:22px 0;">
+                    <div style="color:#c05621; font-size:15px; font-weight:900; margin-bottom:10px;">🤖 專屬教學建議</div>
+                    <p id="fc-ai" style="color:#543a14; font-size:15px; line-height:1.8; margin:0; white-space:pre-line;"></p>
+                </div>
+                <div style="text-align:right; margin-top:28px; padding-top:16px; border-top:1px solid #e2e8f0;">
+                    <p style="color:#718096; font-size:15px; margin:0; font-weight:bold;">校長 林文勝 敬上</p>
+                </div>
+            </div>
+        </div>
+        <div class="no-print flex gap-2 mt-4">
+            <button id="card-print" class="flex-1 py-3 rounded-xl bg-teal-600 text-white font-bold shadow active:scale-95 transition">🖨️ 列印 / 存成 PDF</button>
+            <button id="card-copy" class="flex-1 py-3 rounded-xl bg-blue-600 text-white font-bold shadow active:scale-95 transition">📋 複製文字</button>
+            <button id="card-close" class="flex-1 py-3 rounded-xl bg-slate-500 text-white font-bold shadow active:scale-95 transition">關閉</button>
+        </div>
+        <p class="no-print text-center text-xs text-white/90 font-bold mt-2">小提示：也可以直接截圖這張卡片，用 LINE 傳給老師。</p>
+    </div>
+</div>
+
 <script>
 const GAS_URL = "https://script.google.com/macros/s/AKfycbyirJT1fR_XUZUrHw3adIFxx47G9gRRGeTwQniOYiXw_VtZxfBxyPRe9kIQZN7-fBD8dQ/exec";
 const $ = id => document.getElementById(id);
@@ -138,8 +182,10 @@ function renderStats(data) {
 
 function renderTable(data) {
     const cols = activeCols(data);
+    cols.push({ key: '__card', label: '回饋卡' });
     $('thead-row').innerHTML = cols.map(c => '<th class="py-2.5 pr-3 font-black whitespace-nowrap">' + c.label + '</th>').join('');
-    $('tbody').innerHTML = data.map(r => '<tr class="border-b border-slate-100 align-top">' + cols.map(c => {
+    $('tbody').innerHTML = data.map((r, i) => '<tr class="border-b border-slate-100 align-top">' + cols.map(c => {
+        if (c.key === '__card') return '<td data-label="回饋卡" class="py-2.5 pr-3"><button class="card-btn" data-card="' + i + '">💌 開卡片</button></td>';
         let v = r[c.key];
         if (c.key === 'date_observe') v = fmtDate(v);
         return '<td data-label="' + c.label + '" class="py-2.5 pr-3 text-slate-700">' + (v === undefined || v === null ? '' : String(v)) + '</td>';
@@ -174,6 +220,34 @@ $('teacher-input').addEventListener('keydown', e => { if (e.key === 'Enter') han
 $('export-btn').addEventListener('click', () => {
     const teacher = $('teacher-input').value.trim();
     window.open(GAS_URL + '?action=export&teacher=' + encodeURIComponent(teacher), '_blank');
+});
+
+/* ---------- 回饋卡 ---------- */
+let cardRecord = null;
+function openCard(i) {
+    const r = currentData[i];
+    if (!r) return;
+    cardRecord = r;
+    $('fc-meta').textContent = fmtDate(r.date_observe) + '　' + (r.period || '') + '　' + (r.grade_class || '') + '　' + (r.subject || '');
+    $('fc-teacher').textContent = r.teacher_name || '';
+    $('fc-highlights').textContent = r.teaching_highlights || '（無）';
+    $('fc-ai').textContent = r.ai_feedback || '（這筆紀錄尚無 AI 回饋）';
+    $('card-modal').classList.add('open');
+}
+$('tbody').addEventListener('click', e => {
+    const btn = e.target.closest('[data-card]');
+    if (btn) openCard(parseInt(btn.getAttribute('data-card'), 10));
+});
+$('card-close').addEventListener('click', () => $('card-modal').classList.remove('open'));
+$('card-modal').addEventListener('click', e => { if (e.target === $('card-modal')) $('card-modal').classList.remove('open'); });
+$('card-print').addEventListener('click', () => window.print());
+$('card-copy').addEventListener('click', async () => {
+    if (!cardRecord) return;
+    const r = cardRecord;
+    const text = '✨ 溪海國小 課堂溫馨回饋 ✨\n' + (r.teacher_name || '') + ' 老師，您好：\n\n🌟 觀察亮點\n' + (r.teaching_highlights || '') + '\n\n🤖 專屬教學建議\n' + (r.ai_feedback || '') + '\n\n校長 林文勝 敬上';
+    try { await navigator.clipboard.writeText(text); $('card-copy').textContent = '✓ 已複製'; }
+    catch (e) { $('card-copy').textContent = '複製失敗，請截圖'; }
+    setTimeout(() => $('card-copy').textContent = '📋 複製文字', 2000);
 });
 
 handleSearch();
