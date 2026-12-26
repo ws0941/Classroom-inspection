@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>溪海國小 | 五分鐘智慧教室走察</title>
+<meta name="theme-color" content="#0f7668">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    body { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+    .abc input { display: none; }
+    .abc label { flex: 1; text-align: center; padding: 11px 4px; border-radius: 14px; border: 1.5px solid #99f6e4;
+        background: #f0fdfa; color: #115e59; font-size: 14px; font-weight: 700; cursor: pointer; transition: all .15s; user-select: none; line-height: 1.35; }
+    .abc label small { display: block; font-size: 11px; font-weight: 500; opacity: .75; }
+    .abc input:checked + label { background: #0d9488; border-color: #0d9488; color: #fff; box-shadow: 0 2px 8px rgba(13,148,136,.35); }
+    .abc input:checked + label.lv-c { background: #64748b; border-color: #64748b; box-shadow: 0 2px 8px rgba(100,116,139,.3); }
+    .field { width: 100%; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; padding: 12px 16px; font-size: 16px; }
+    .field:focus { outline: none; border-color: #14b8a6; box-shadow: 0 0 0 3px rgba(20,184,166,.25); }
+    .field.err { border-color: #f43f5e; box-shadow: 0 0 0 3px rgba(244,63,94,.18); }
+    .dimicon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+        border-radius: 12px; background: #ffffff; border: 1.5px solid #99f6e4; color: #0f7668; flex: none;
+        box-shadow: 0 1px 3px rgba(15,118,110,.12); }
+    .dimicon svg { width: 20px; height: 20px; }
+    .evchip input { display: none; }
+    .evchip span { display: inline-block; padding: 8px 12px; border-radius: 9999px; border: 1.5px solid #99f6e4;
+        background: #ffffff; color: #115e59; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: all .15s; user-select: none; line-height: 1.3; }
+    .evchip input:checked + span { background: #0d9488; border-color: #0d9488; color: #ffffff; box-shadow: 0 2px 6px rgba(13,148,136,.3); }
+</style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-emerald-50 via-teal-50 to-emerald-100 py-6 px-3">
+
+<div class="max-w-xl mx-auto">
+
+    <!-- 計時器 -->
+    <div class="bg-white rounded-3xl shadow-lg px-6 py-4 mb-4 flex items-center justify-between">
+        <div>
+            <div class="text-xs font-bold text-teal-700 tracking-widest">走察計時</div>
+            <div id="timer-display" class="text-4xl font-black text-teal-700 tabular-nums leading-tight">05:00</div>
+        </div>
+        <div class="flex gap-2">
+            <button type="button" id="timer-toggle" class="px-4 py-2.5 rounded-xl bg-teal-600 text-white font-bold text-sm shadow hover:bg-teal-700 active:scale-95 transition">▶ 開始</button>
+            <button type="button" id="timer-reset" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm hover:bg-slate-200 active:scale-95 transition">重設5分鐘</button>
+        </div>
+    </div>
+
+    <!-- 標題 -->
+    <div class="text-center mb-5">
+        <div class="text-4xl mb-1">🌱</div>
+        <h1 class="text-3xl font-black text-slate-800">溪海國小<span class="text-teal-700">五分鐘智慧教室走察</span></h1>
+        <p class="text-teal-800/70 font-bold mt-1 tracking-wide">非評鑑・保密・證據導向 — 看見學習，陪伴成長</p>
+        <span class="inline-block mt-2 px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-black tracking-wide">正式版：紀錄存入學校試算表・AI 教育心語回饋</span>
+    </div>
+
+    <form id="wt-form" class="bg-white rounded-3xl shadow-lg p-6 space-y-7" novalidate>
+
+        <!-- 基本資料 -->
+        <section class="space-y-4">
+            <h2 class="text-base font-black text-teal-800">一、基本資料</h2>
+            <div>
+                <label class="block text-sm font-bold text-slate-600 mb-1.5" for="observer">走察者 <span class="text-rose-500">*</span></label>
+                <input type="text" id="observer" class="field" placeholder="請輸入您的姓名">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-sm font-bold text-slate-600 mb-1.5" for="date_observe">日期</label>
+                    <input type="date" id="date_observe" class="field">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-600 mb-1.5" for="period">節次</label>
+                    <select id="period" class="field">
+                        <option>晨光時間</option><option>第一節</option><option>第二節</option><option>第三節</option>
+                        <option>第四節</option><option>午休</option><option>第五節</option><option>第六節</option><option>第七節</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-sm font-bold text-slate-600 mb-1.5" for="grade_class">班級 <span class="text-rose-500">*</span></label>
+                    <select id="grade_class" class="field"></select>
+                    <input type="text" id="grade_class_other" class="field mt-2" style="display:none" placeholder="請輸入班級">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-600 mb-1.5" for="subject">科目 <span class="text-rose-500">*</span></label>
+                    <select id="subject" class="field"></select>
+                    <input type="text" id="subject_other" class="field mt-2" style="display:none" placeholder="請輸入科目">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-slate-600 mb-1.5" for="teacher_name">任課教師 <span class="text-rose-500">*</span></label>
+                <input type="text" id="teacher_name" class="field" list="teacher_list" placeholder="輸入姓名（名單外可直接打字）">
+                <datalist id="teacher_list"></datalist>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-slate-600 mb-1.5" for="theme">本月走察主題</label>
+                <select id="theme" class="field"></select>
+            </div>
+        </section>
+
+        <!-- 五大向度 -->
+        <section class="space-y-5">
+            <div>
+                <h2 class="text-base font-black text-teal-800">二、五大向度觀察</h2>
+                <p class="text-xs text-slate-500 font-bold mt-1">A 明確觀察到・B 部分觀察到・C 本次未觀察到（C 不是缺失，只是這 5 分鐘沒出現）<br>證據項目依 108 課綱核心素養設計，勾選即可，不必打字。</p>
+            </div>
+            <div id="dims" class="space-y-5"></div>
+        </section>
+
+        <!-- 亮點與悄悄話 -->
+        <section class="space-y-4">
+            <h2 class="text-base font-black text-teal-800">三、亮點與心語</h2>
+            <div>
+                <label class="block text-sm font-bold text-slate-600 mb-1.5" for="highlight">今日教學亮點（選填）</label>
+                <textarea id="highlight" rows="2" class="field" placeholder="這堂課最值得被看見的一刻…"></textarea>
+            </div>
+            <div>
+                <label class="block text-sm font-bold text-slate-600 mb-1.5" for="whisper">給老師的悄悄話（選填）</label>
+                <textarea id="whisper" rows="2" class="field" placeholder="一句鼓勵，或走察後想聊聊的一件事…"></textarea>
+            </div>
+        </section>
+
+        <button type="submit" class="w-full py-4 rounded-2xl bg-teal-600 text-white text-lg font-black shadow-lg hover:bg-teal-700 active:scale-[.98] transition">送出走察紀錄</button>
+        <p id="draft-hint" class="text-center text-xs text-slate-400 font-bold">填寫中會自動存草稿在這台裝置</p>
+    </form>
+
+    <!-- 待送出佇列提示 -->
+    <div id="queue-box" class="bg-amber-50 border border-amber-200 rounded-3xl shadow p-5 mt-4" style="display:none">
+        <div class="font-black text-amber-800 text-sm">📤 有 <span id="queue-count">0</span> 筆紀錄待送出（網路不穩時會先留在這台裝置）</div>
+        <div class="text-xs text-amber-700 font-bold mt-1">連上網路後開啟本頁會自動補送，也可以按下方按鈕立即重送。</div>
+        <button type="button" id="retry-queue" class="mt-3 px-4 py-2 rounded-xl bg-amber-500 text-white text-sm font-black active:scale-95 transition">立即重送</button>
+    </div>
+
+    <p class="text-center text-xs text-slate-400 font-bold mt-4">班級／科目／教師／主題名單由試算表「00_設定」分頁維護，在那裡增刪後，本頁下次開啟自動更新。</p>
+
+    <p class="text-center text-xs text-slate-400 font-bold mt-5">溪海國小五分鐘智慧教室走察暨教學精進系統・正式版</p>
+</div>
+
+<script>
+const DIMS = [
+    { key: 'd1', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>', name: '學習投入', tag: '核心素養 A 自主行動', hint: '學生專注參與、主動投入學習任務的情形', items: [
+        '學生專注聆聽與觀看，注意力維持在學習任務上',
+        '學生主動動手操作、練習或書寫',
+        '學生主動發問或回應老師提問',
+        '學生持續完成任務，遇到困難仍願意嘗試',
+        '學生主動運用工具或資源自主學習（如字典、平板、教具）'] },
+    { key: 'd2', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>', name: '思考表達', tag: '核心素養 A2 系統思考・B1 溝通表達', hint: '學生有思考的時間，能說出想法與理由', items: [
+        '學生能說出自己的想法，並說明理由',
+        '學生能用自己的話重述或歸納重點',
+        '學生主動提出問題，展現好奇與探究',
+        '學生能比較、分類或推論，連結前後所學',
+        '學生運用口語、圖表或作品表達想法'] },
+    { key: 'd3', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>', name: '互動合作', tag: '核心素養 C2 人際關係與團隊合作', hint: '同儕討論、合作完成任務的情形', items: [
+        '學生進行同儕討論，彼此交換想法',
+        '學生能傾聽同儕發言並給予回應',
+        '小組分工合作，共同完成任務',
+        '學生主動協助或教導同儕',
+        '學生尊重並接納不同的意見'] },
+    { key: 'd4', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h4v-4h4.5v-4H16V9h5"/></svg>', name: '教學支持', tag: '課綱・差異化教學與學習評量', hint: '老師的提問、回饋與鷹架支持', items: [
+        '老師提問具層次，能引導學生思考',
+        '老師給予充足的等待與思考時間',
+        '老師給予具體、即時的回饋',
+        '老師提供鷹架或提示，協助學生跨越困難',
+        '老師依學生程度給予差異化任務或指導',
+        '老師巡視行間，掌握學生學習情形'] },
+    { key: 'd5', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-7"/><path d="M12 14c0-4.5-3.6-7-9-7 0 5.5 3.6 8 9 7z"/><path d="M12 11c.3-3.8 3-6.5 8-6.5 0 4.8-2.8 7.3-8 6.5z"/></svg>', name: '素養實踐', tag: '核心素養 A3 創新應變・C 社會參與', hint: '連結生活情境、運用所學解決問題', items: [
+        '學習內容連結學生的生活經驗',
+        '學生運用所學解決真實情境的問題',
+        '學生有實作、發表或產出作品的機會',
+        '學習連結在地文化、環境或社區議題',
+        '學生展現關懷、責任感或公民意識'] },
+];
+const DEFAULTS = {
+    classes: ['一年甲班','一年乙班','二年甲班','二年乙班','三年甲班','三年乙班','四年甲班','四年乙班','五年甲班','五年乙班','六年甲班','六年乙班','幼兒園・小班','幼兒園・中班','幼兒園・大班','其他'],
+    subjects: ['國語','數學','英語','自然','社會','生活','健康與體育','藝術','綜合活動','資訊','本土語言','閱讀','其他'],
+    teachers: [],
+    themes: ['（本月主題待定）','學生思考與表達','同儕合作學習','提問與回饋','素養導向任務'],
+};
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyirJT1fR_XUZUrHw3adIFxx47G9gRRGeTwQniOYiXw_VtZxfBxyPRe9kIQZN7-fBD8dQ/exec';
+const LS_SET = 'hhwt_settings_v1', LS_DRAFT = 'hhwt_draft_v1', LS_OBS = 'hhwt_observer',
+      LS_CONF = 'hhwt_config_cache_v1', LS_QUEUE = 'hhwt_queue_v1';
+const $ = id => document.getElementById(id);
+const loadJSON = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; } catch { return fb; } };
+let settings = Object.assign({}, DEFAULTS, loadJSON(LS_CONF, loadJSON(LS_SET, {})));
+
+/* 五大向度卡片 */
+$('dims').innerHTML = DIMS.map(d => `
+<div class="rounded-2xl border border-teal-100 bg-teal-50/40 p-4">
+    <div class="flex items-center gap-2.5">
+        <span class="dimicon">${d.icon}</span>
+        <div>
+            <div class="font-black text-slate-700 leading-tight">${d.name} <span class="ml-1 text-[11px] font-bold text-teal-700 bg-teal-100/70 rounded-full px-2 py-0.5">${d.tag}</span></div>
+            <div class="text-xs text-slate-500 font-bold">${d.hint}</div>
+        </div>
+    </div>
+    <div class="abc flex gap-2" data-dim="${d.key}">
+        <input type="radio" name="${d.key}" id="${d.key}-a" value="A"><label for="${d.key}-a">A<small>明確觀察到</small></label>
+        <input type="radio" name="${d.key}" id="${d.key}-b" value="B"><label for="${d.key}-b">B<small>部分觀察到</small></label>
+        <input type="radio" name="${d.key}" id="${d.key}-c" value="C"><label for="${d.key}-c" class="lv-c">C<small>本次未觀察到</small></label>
+    </div>
+    <div class="text-xs font-black text-slate-500 mt-4 mb-2">證據勾選（看到哪個就點哪個，可複選）</div>
+    <div class="flex flex-wrap gap-1.5" id="${d.key}_items">
+        ${d.items.map((it, i) => `<label class="evchip"><input type="checkbox" data-dim="${d.key}" value="${i}"><span>${it}</span></label>`).join('')}
+    </div>
+    <textarea id="${d.key}_ev" rows="1" class="field mt-3" placeholder="補充觀察（選填）：勾選之外看到的具體情形…"></textarea>
+</div>`).join('');
+
+/* 名單填入 */
+function fillSelect(sel, items) { sel.innerHTML = items.map(x => `<option>${x}</option>`).join(''); }
+function applySettings() {
+    fillSelect($('grade_class'), settings.classes);
+    fillSelect($('subject'), settings.subjects);
+    fillSelect($('theme'), settings.themes);
+    $('teacher_list').innerHTML = settings.teachers.map(x => `<option value="${x}">`).join('');
+    toggleOther('grade_class'); toggleOther('subject');
+}
+function toggleOther(base) {
+    const sel = $(base), other = $(base + '_other');
+    const isOther = sel.value === '其他';
+    other.style.display = isOther ? '' : 'none';
+    if (isOther) other.focus();
+}
+$('grade_class').addEventListener('change', () => toggleOther('grade_class'));
+$('subject').addEventListener('change', () => toggleOther('subject'));
+/* 名單：開啟時向後端讀取最新版（試算表「00_設定」），失敗就用上次快取或預設 */
+async function loadRemoteConfig() {
+    try {
+        const res = await fetch(GAS_URL + '?action=wt_config');
+        const cfg = await res.json();
+        if (cfg && cfg.classes && cfg.classes.length) {
+            const keep = { grade_class: $('grade_class').value, subject: $('subject').value, theme: $('theme').value };
+            settings = { classes: cfg.classes.slice(), subjects: cfg.subjects.slice(), teachers: cfg.teachers || [], themes: cfg.themes || [] };
+            if (!settings.classes.includes('其他')) settings.classes.push('其他');
+            if (!settings.subjects.includes('其他')) settings.subjects.push('其他');
+            localStorage.setItem(LS_CONF, JSON.stringify(settings));
+            applySettings();
+            if (settings.classes.includes(keep.grade_class)) $('grade_class').value = keep.grade_class;
+            if (settings.subjects.includes(keep.subject)) $('subject').value = keep.subject;
+            if (settings.themes.includes(keep.theme)) $('theme').value = keep.theme;
+            toggleOther('grade_class'); toggleOther('subject');
+        }
+    } catch (e) { /* 離線：沿用快取名單 */ }
+}
+
+/* 計時器 */
+let remain = 300, ticking = null;
+const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+function renderTimer() { $('timer-display').textContent = fmt(Math.max(remain, 0)); }
+$('timer-toggle').addEventListener('click', () => {
+    if (ticking) { clearInterval(ticking); ticking = null; $('timer-toggle').textContent = '▶ 繼續'; }
+    else {
+        ticking = setInterval(() => { remain--; renderTimer(); if (remain <= 0) { clearInterval(ticking); ticking = null; $('timer-toggle').textContent = '▶ 開始'; alert('五分鐘到！請完成最後的證據描述。'); } }, 1000);
+        $('timer-toggle').textContent = '⏸ 暫停';
+    }
+});
+$('timer-reset').addEventListener('click', () => { remain = 300; renderTimer(); });
+
+/* 草稿自動存 */
+const FIELDS = ['observer','date_observe','period','grade_class','grade_class_other','subject','subject_other','teacher_name','theme','highlight','whisper',
+    ...DIMS.flatMap(d => [d.key + '_ev'])];
+function saveDraft() {
+    const draft = {};
+    FIELDS.forEach(id => { const el = $(id); if (el) draft[id] = el.value; });
+    DIMS.forEach(d => { const r = document.querySelector(`input[name="${d.key}"]:checked`); draft[d.key] = r ? r.value : '';
+        draft[d.key + '_items'] = [...document.querySelectorAll(`input[type="checkbox"][data-dim="${d.key}"]:checked`)].map(c => c.value); });
+    localStorage.setItem(LS_DRAFT, JSON.stringify(draft));
+    $('draft-hint').textContent = '草稿已自動儲存 ' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+}
+function restoreDraft() {
+    const draft = loadJSON(LS_DRAFT, null);
+    $('date_observe').value = new Date().toLocaleDateString('sv-SE');
+    $('observer').value = localStorage.getItem(LS_OBS) || '';
+    if (!draft) return;
+    FIELDS.forEach(id => { const el = $(id); if (el && draft[id] !== undefined) el.value = draft[id]; });
+    DIMS.forEach(d => { if (draft[d.key]) { const r = document.querySelector(`input[name="${d.key}"][value="${draft[d.key]}"]`); if (r) r.checked = true; }
+        (draft[d.key + '_items'] || []).forEach(v => { const c = document.querySelector(`input[type="checkbox"][data-dim="${d.key}"][value="${v}"]`); if (c) c.checked = true; }); });
+    toggleOther('grade_class'); toggleOther('subject');
+}
+document.addEventListener('input', saveDraft);
+document.addEventListener('change', saveDraft);
+
+/* 待送出佇列（網路不穩時不遺失紀錄） */
+function getQueue() { return loadJSON(LS_QUEUE, []); }
+function renderQueue() {
+    const q = getQueue();
+    $('queue-box').style.display = q.length ? '' : 'none';
+    $('queue-count').textContent = q.length;
+}
+async function flushQueue() {
+    const q = getQueue(); if (!q.length) return;
+    const rest = [];
+    for (const p of q) {
+        try { await fetch(GAS_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(p) }); }
+        catch (e) { rest.push(p); }
+    }
+    localStorage.setItem(LS_QUEUE, JSON.stringify(rest));
+    renderQueue();
+}
+$('retry-queue').addEventListener('click', flushQueue);
+window.addEventListener('online', flushQueue);
+
+/* 送出（正式版：寫入試算表 → 輪詢取回教育心語 → 顯示回饋卡） */
+let submitting = false;
+$('wt-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (submitting) return;
+    let ok = true;
+    const need = el => { const bad = !el.value.trim(); el.classList.toggle('err', bad); if (bad) ok = false; };
+    need($('observer')); need($('teacher_name'));
+    need($('grade_class').value === '其他' ? $('grade_class_other') : $('grade_class'));
+    need($('subject').value === '其他' ? $('subject_other') : $('subject'));
+    const levels = {}, evidence = {};
+    DIMS.forEach(d => {
+        const r = document.querySelector(`input[name="${d.key}"]:checked`);
+        levels[d.key] = r ? r.value : '';
+        const items = [...document.querySelectorAll(`input[type="checkbox"][data-dim="${d.key}"]:checked`)].map(c => d.items[+c.value]);
+        const note = $(d.key + '_ev').value.trim();
+        evidence[d.key] = { items, note };
+        if (!r) { ok = false; document.querySelector(`.abc[data-dim="${d.key}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        if (r && (r.value === 'A' || r.value === 'B') && items.length === 0 && !note) { $(d.key + '_ev').classList.add('err'); ok = false; }
+        else $(d.key + '_ev').classList.remove('err');
+    });
+    if (!ok) { alert('還有欄位沒完成：必填欄位、五大向度都要選，選 A 或 B 的向度請至少勾一項證據，或寫一句補充觀察。'); return; }
+
+    const rec = {
+        date: $('date_observe').value, period: $('period').value,
+        cls: $('grade_class').value === '其他' ? $('grade_class_other').value.trim() : $('grade_class').value,
+        subject: $('subject').value === '其他' ? $('subject_other').value.trim() : $('subject').value,
+        teacher: $('teacher_name').value.trim(), observer: $('observer').value.trim(),
+        theme: $('theme').value, levels, evidence,
+        highlight: $('highlight').value.trim(), whisper: $('whisper').value.trim(),
+    };
+    const payload = Object.assign({ action: 'wt_submit', client_id: 'wt' + Date.now() + Math.floor(Math.random() * 100000) }, rec);
+
+    submitting = true;
+    const btn = e.target.querySelector('button[type="submit"]');
+    const btnText = btn.textContent; btn.disabled = true; btn.textContent = '送出中…紀錄寫入與心語生成約需十幾秒';
+    let heart = null;
+    try {
+        await fetch(GAS_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
+        for (let t = 0; t < 12 && heart === null; t++) {
+            await new Promise(r => setTimeout(r, 3000));
+            try {
+                const res = await fetch(GAS_URL + '?action=wt_byid&id=' + encodeURIComponent(payload.client_id));
+                const j = await res.json();
+                if (j && j.found) heart = j.heart || '';
+            } catch (e2) { /* 繼續等 */ }
+        }
+    } catch (err) { heart = null; }
+
+    btn.disabled = false; btn.textContent = btnText; submitting = false;
+    localStorage.setItem(LS_OBS, rec.observer);
+
+    if (heart === null) {
+        const q = getQueue(); q.push(payload); localStorage.setItem(LS_QUEUE, JSON.stringify(q)); renderQueue();
+        alert('⚠️ 目前連不上後端，這筆紀錄已先留在這台裝置的「待送出」清單，連上網路後開啟本頁會自動補送，不會遺失。');
+    } else {
+        localStorage.removeItem(LS_DRAFT);
+        viewFeedback(rec, heart);
+        e.target.reset(); restoreDraft(); renderTimer();
+    }
+});
+
+applySettings();
+restoreDraft();
+renderQueue();
+renderTimer();
+loadRemoteConfig();
+flushQueue();
+</script>
+
+<!-- 回饋卡預覽 -->
+<style>
+#fbModal { display: none; position: fixed; inset: 0; z-index: 999; background: rgba(4,47,46,.55); padding: 16px; overflow-y: auto; }
+#fbCard { background: #fffdf5; width: 100%; max-width: 430px; margin: 12px auto; border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,.35); overflow: hidden; font-family: inherit; }
+#fbHead { background: linear-gradient(90deg, #0f7668, #14b8a6); color: #fff; padding: 20px 24px; position: relative; overflow: hidden; }
+#fbHead .kicker { font-size: 11px; font-weight: 900; letter-spacing: .25em; opacity: .8; }
+#fbHead .title { font-size: 20px; font-weight: 900; margin-top: 4px; }
+#fbHead .slogan { font-size: 12px; font-weight: 700; opacity: .9; margin-top: 2px; }
+#fbBody { padding: 20px 24px; }
+#fbFoot { padding: 0 24px 24px; }
+#fbClose { width: 100%; background: #0d9488; color: #fff; font-weight: 900; padding: 12px; border: none; border-radius: 16px; font-size: 15px; cursor: pointer; box-shadow: 0 4px 10px rgba(13,148,136,.3); }
+.fb-label { font-size: 12px; font-weight: 900; color: #0f7668; letter-spacing: .15em; margin-bottom: 4px; }
+.fb-text { font-size: 14px; color: #334155; font-weight: 700; line-height: 1.7; }
+.fb-dim { font-weight: 900; color: #115e59; font-size: 14px; }
+.fb-badge { font-size: 11px; background: #0d9488; color: #fff; border-radius: 9999px; padding: 2px 8px; margin-left: 4px; }
+.fb-ev { font-size: 13px; color: #475569; font-weight: 700; line-height: 1.7; margin-top: 2px; }
+.fb-heart { background: #fffbeb; border: 1px solid #fde68a; border-radius: 16px; padding: 12px 16px; margin-top: 8px; }
+.fb-heart .fb-label { color: #b45309; }
+.fb-heart .fb-text { color: #78350f; font-size: 13px; }
+</style>
+<div id="fbModal">
+  <div id="fbCard">
+    <div id="fbHead">
+      <div class="kicker">HHES CLASSROOM WALKTHROUGH</div>
+      <div class="title">五分鐘教室走察・回饋卡</div>
+      <div class="slogan">看見學習、欣賞教學、成就教師</div>
+    </div>
+    <div id="fbBody"></div>
+    <div id="fbFoot">
+      <button id="fbClose" onclick="closeFeedback()">關閉</button>
+      <div style="text-align:center;font-size:11px;color:#94a3b8;font-weight:700;margin-top:12px;">溪海國小五分鐘智慧教室走察・非評鑑、保密、證據導向</div>
+    </div>
+  </div>
+</div>
+<script>
+function viewFeedback(r, heart) {
+    const dimRows = DIMS.filter(d => r.levels[d.key] && r.levels[d.key] !== 'C').map(d => {
+        const ev = r.evidence[d.key] || { items: [], note: '' };
+        const items = (ev.items || []).map(i => '<div>・' + i + '</div>').join('');
+        const note = ev.note ? '<div style="color:#64748b">補充：' + ev.note + '</div>' : '';
+        return '<div style="margin-bottom:12px"><span class="fb-dim">' + d.name + '</span>' +
+            '<span class="fb-badge">' + r.levels[d.key] + (r.levels[d.key] === 'A' ? ' 明確觀察到' : ' 部分觀察到') + '</span>' +
+            '<div class="fb-ev">' + items + note + '</div></div>';
+    }).join('');
+    const heartHtml = heart
+        ? '<div class="fb-text">' + heart.replace(/\n/g, '<br>') + '</div>'
+        : '<div class="fb-text">（教育心語尚未產生或生成失敗，紀錄已存入試算表，可稍後至「03_走察紀錄」查看。）</div>';
+    $('fbBody').innerHTML =
+        '<div style="font-size:14px;font-weight:900;color:#334155;">' + (r.teacher ? r.teacher + ' 老師' : '老師') + '，謝謝您今天的教學</div>' +
+        '<div style="font-size:12px;color:#64748b;font-weight:700;margin:2px 0 16px;">' + r.date + '・' + r.period + '・' + r.cls + '・' + r.subject + '（走察者：' + r.observer + '）</div>' +
+        '<div class="fb-label">今日看見的教學亮點</div>' +
+        '<div class="fb-text" style="margin-bottom:16px;">' + (r.highlight ? r.highlight : '（本次未特別記錄，詳見下方觀察）') + '</div>' +
+        '<div class="fb-label">走察者看見的學習風景</div>' +
+        (dimRows || '<div class="fb-text" style="margin-bottom:8px;">本次向度多為未觀察到，仍感謝老師的教學。</div>') +
+        '<div class="fb-heart"><div class="fb-label">教育心語</div>' + heartHtml + '</div>' +
+        (r.whisper ? '<div style="margin-top:16px"><div class="fb-label">給老師的悄悄話</div><div class="fb-text">' + r.whisper + '</div></div>' : '');
+    $('fbModal').style.display = 'block';
+    $('fbModal').scrollTop = 0;
+}
+function closeFeedback() { $('fbModal').style.display = 'none'; }
+</script>
+</body>
+</html>
