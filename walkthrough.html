@@ -444,6 +444,7 @@ async function downloadCard(btn) {
     if (typeof html2canvas === 'undefined') { window.print(); return; }
     const r = window._fbRec || {};
     const oldText = btn.textContent; btn.disabled = true; btn.textContent = '產生圖檔中…';
+    const foot = document.getElementById('fbFoot'); foot.style.display = 'none';
     try {
         const canvas = await html2canvas(document.getElementById('fbCard'), { scale: 2, backgroundColor: '#fffdf5', useCORS: true, logging: false });
         const a = document.createElement('a');
@@ -451,6 +452,7 @@ async function downloadCard(btn) {
         a.download = '走察回饋卡-' + (r.teacher || '老師') + '-' + (r.date || '') + '.png';
         a.click();
     } catch (e) { alert('圖檔產生失敗，改用「列印／存成 PDF」試試。'); }
+    foot.style.display = '';
     btn.disabled = false; btn.textContent = oldText;
 }
 function closeFeedback() { $('fbModal').style.display = 'none'; document.body.classList.remove('fb-open'); }
