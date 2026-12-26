@@ -2,11 +2,13 @@
    作用：讓巡堂表單與查詢頁在離線時也能開啟（App 外殼快取）。
    注意：巡堂紀錄的送出仍需網路；離線時表單會先把紀錄暫存在裝置內，恢復網路後自動補送。
    改版時請把 CACHE_VERSION 加一，舊快取會自動清除。 */
-const CACHE_VERSION = 'xihai-xuntang-v1';
+const CACHE_VERSION = 'xihai-xuntang-v2';
 const CORE_ASSETS = [
     './',
     './index.html',
     './inquiry.html',
+    './walkthrough.html',
+    './walkthrough-feedback-v2.js',
     './manifest.json',
     './icon-192.png',
     './icon-512.png'
