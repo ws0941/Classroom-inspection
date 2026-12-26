@@ -222,17 +222,7 @@
     window.viewFeedback = enhancedViewFeedback;
   }
 
-  // 原始 walkthrough.html 的第二段 script 在載入後已宣告 viewFeedback；
-  // 以 DOM ready 與短輪詢確保擴充模組載入順序不影響既有流程。
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', enhanceFeedbackCard, { once: true });
-  } else {
-    enhanceFeedbackCard();
-  }
-  let attempts = 0;
-  const retry = setInterval(() => {
-    attempts += 1;
-    enhanceFeedbackCard();
-    if (window.viewFeedback?.__hhwtV2 || attempts >= 20) clearInterval(retry);
-  }, 100);
+  // 本模組由 walkthrough.html 在原始 viewFeedback 定義之後載入，
+  // 因此可直接包裝原函式；原有回饋卡內容與下載／列印流程均予以保留。
+  enhanceFeedbackCard();
 })();
