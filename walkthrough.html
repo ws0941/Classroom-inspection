@@ -6,6 +6,7 @@
 <title>溪海國小 | 五分鐘智慧教室走察</title>
 <meta name="theme-color" content="#0f7668">
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
     body { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
     .abc input { display: none; }
@@ -386,6 +387,13 @@ flushQueue();
 .fb-heart { background: #fffbeb; border: 1px solid #fde68a; border-radius: 16px; padding: 12px 16px; margin-top: 8px; }
 .fb-heart .fb-label { color: #b45309; }
 .fb-heart .fb-text { color: #78350f; font-size: 13px; }
+#fbCard, #fbCard * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+@media print {
+    body.fb-open > *:not(#fbModal) { display: none !important; }
+    body.fb-open #fbModal { position: static !important; display: block !important; background: #ffffff !important; padding: 0 !important; overflow: visible !important; }
+    body.fb-open #fbCard { box-shadow: none !important; margin: 0 auto !important; }
+    body.fb-open #fbFoot { display: none !important; }
+}
 </style>
 <div id="fbModal">
   <div id="fbCard">
@@ -394,8 +402,11 @@ flushQueue();
       <div class="title">五分鐘教室走察・回饋卡</div>
       <div class="slogan">看見學習、欣賞教學、成就教師</div>
     </div>
+    <img id="fbArt" src="card-art.webp" alt="課堂溫馨插畫" style="display:block;width:100%;height:auto;">
     <div id="fbBody"></div>
     <div id="fbFoot">
+      <button id="fbDownload" onclick="downloadCard(this)" style="width:100%;background:#0d9488;color:#ffffff;font-weight:900;padding:12px;border:none;border-radius:16px;font-size:15px;cursor:pointer;margin-bottom:8px;box-shadow:0 4px 10px rgba(13,148,136,.3);">⬇ 下載回饋卡圖檔</button>
+      <button id="fbPrint" onclick="window.print()" style="width:100%;background:#ffffff;color:#0f7668;font-weight:900;padding:12px;border:1.5px solid #0d9488;border-radius:16px;font-size:15px;cursor:pointer;margin-bottom:8px;">列印／存成 PDF</button>
       <button id="fbClose" onclick="closeFeedback()">關閉</button>
       <div style="text-align:center;font-size:11px;color:#94a3b8;font-weight:700;margin-top:12px;">溪海國小五分鐘智慧教室走察・非評鑑、保密、證據導向</div>
     </div>
@@ -403,6 +414,7 @@ flushQueue();
 </div>
 <script>
 function viewFeedback(r, heart) {
+    window._fbRec = r;
     const dimRows = DIMS.filter(d => r.levels[d.key] && r.levels[d.key] !== 'C').map(d => {
         const ev = r.evidence[d.key] || { items: [], note: '' };
         const items = (ev.items || []).map(i => '<div>・' + i + '</div>').join('');
@@ -423,10 +435,25 @@ function viewFeedback(r, heart) {
         (dimRows || '<div class="fb-text" style="margin-bottom:8px;">本次向度多為未觀察到，仍感謝老師的教學。</div>') +
         '<div class="fb-heart"><div class="fb-label">教育心語</div>' + heartHtml + '</div>' +
         (r.whisper ? '<div style="margin-top:16px"><div class="fb-label">給老師的悄悄話</div><div class="fb-text">' + r.whisper + '</div></div>' : '');
+    $('fbArt').src = Math.random() < 0.5 ? 'card-art.webp' : 'card-art2.webp';
+    document.body.classList.add('fb-open');
     $('fbModal').style.display = 'block';
     $('fbModal').scrollTop = 0;
 }
-function closeFeedback() { $('fbModal').style.display = 'none'; }
+async function downloadCard(btn) {
+    if (typeof html2canvas === 'undefined') { window.print(); return; }
+    const r = window._fbRec || {};
+    const oldText = btn.textContent; btn.disabled = true; btn.textContent = '產生圖檔中…';
+    try {
+        const canvas = await html2canvas(document.getElementById('fbCard'), { scale: 2, backgroundColor: '#fffdf5', useCORS: true, logging: false });
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = '走察回饋卡-' + (r.teacher || '老師') + '-' + (r.date || '') + '.png';
+        a.click();
+    } catch (e) { alert('圖檔產生失敗，改用「列印／存成 PDF」試試。'); }
+    btn.disabled = false; btn.textContent = oldText;
+}
+function closeFeedback() { $('fbModal').style.display = 'none'; document.body.classList.remove('fb-open'); }
 </script>
 </body>
 </html>
