@@ -1,0 +1,32 @@
+{
+  "name": "溪海國小五分鐘教室走察",
+  "short_name": "溪海走察",
+  "description": "溪海國小五分鐘教室走察：五大向度觀察紀錄與教育心語回饋",
+  "lang": "zh-Hant",
+  "start_url": "./walkthrough.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f0fdfa",
+  "theme_color": "#0d9488",
+  "icons": [
+    {
+      "src": "icon-wt-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-wt-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-wt-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>溪海國小 | 五分鐘智慧教室走察</title>
 <meta name="theme-color" content="#0f7668">
+<link rel="manifest" href="manifest-wt.json">
+<meta name="theme-color" content="#0d9488">
+<link rel="apple-touch-icon" href="icon-wt-192.png">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
@@ -31,6 +34,11 @@
 <body class="min-h-screen bg-gradient-to-b from-emerald-50 via-teal-50 to-emerald-100 py-6 px-3">
 
 <div class="max-w-xl mx-auto">
+
+    <div id="installBar" class="hidden bg-teal-700 text-white rounded-3xl p-4 shadow-lg mb-4 items-center justify-between gap-3">
+      <div class="text-sm font-bold leading-snug">把「溪海走察」安裝到主畫面<br><span class="text-teal-200 text-xs font-medium">像 App 一樣點開就用，不用每次找網址</span></div>
+      <button id="installBtn" class="shrink-0 bg-white text-teal-800 font-black px-4 py-2.5 rounded-xl text-sm shadow">安裝</button>
+    </div>
 
     <!-- 計時器 -->
     <div class="bg-white rounded-3xl shadow-lg px-6 py-4 mb-4 flex items-center justify-between">
@@ -176,6 +184,29 @@ const DEFAULTS = {
     themes: ['（本月主題待定）','學生思考與表達','同儕合作學習','提問與回饋','素養導向任務'],
 };
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyirJT1fR_XUZUrHw3adIFxx47G9gRRGeTwQniOYiXw_VtZxfBxyPRe9kIQZN7-fBD8dQ/exec';
+
+/* PWA：共用巡堂的 sw.js（同一個註冊，不衝突）＋安裝提示 */
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); deferredPrompt = e;
+    const bar = document.getElementById('installBar');
+    bar.classList.remove('hidden'); bar.classList.add('flex');
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    const bar = document.getElementById('installBar');
+    bar.classList.add('hidden'); bar.classList.remove('flex');
+});
+window.addEventListener('appinstalled', () => {
+    const bar = document.getElementById('installBar');
+    bar.classList.add('hidden'); bar.classList.remove('flex');
+});
 const LS_SET = 'hhwt_settings_v1', LS_DRAFT = 'hhwt_draft_v1', LS_OBS = 'hhwt_observer',
       LS_CONF = 'hhwt_config_cache_v1', LS_QUEUE = 'hhwt_queue_v1';
 const $ = id => document.getElementById(id);
