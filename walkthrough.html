@@ -756,6 +756,7 @@ flushQueue();
     <div id="fbBody"></div>
     <div id="fbFoot">
       <button id="fbDownload" onclick="downloadCard(this)" style="width:100%;background:#0d9488;color:#ffffff;font-weight:900;padding:12px;border:none;border-radius:16px;font-size:15px;cursor:pointer;margin-bottom:8px;box-shadow:0 4px 10px rgba(13,148,136,.3);">⬇ 下載回饋卡圖檔</button>
+      <button id="fbMail" onclick="mailCard(this)" style="width:100%;background:#b45309;color:#ffffff;font-weight:900;padding:12px;border:none;border-radius:16px;font-size:15px;cursor:pointer;margin-bottom:8px;box-shadow:0 4px 10px rgba(180,83,9,.3);">📧 寄到 Muse 信箱</button>
       <button id="fbPrint" onclick="window.print()" style="width:100%;background:#ffffff;color:#0f7668;font-weight:900;padding:12px;border:1.5px solid #0d9488;border-radius:16px;font-size:15px;cursor:pointer;margin-bottom:8px;">列印／存成 PDF</button>
       <button id="fbClose" onclick="closeFeedback()">關閉</button>
       <div style="text-align:center;font-size:11px;color:#94a3b8;font-weight:700;margin-top:12px;">溪海國小五分鐘智慧教室走察・非評鑑、保密、證據導向</div>
@@ -804,6 +805,35 @@ async function downloadCard(btn) {
     } catch (e) { alert('圖檔產生失敗，改用「列印／存成 PDF」試試。'); }
     foot.style.display = '';
     btn.disabled = false; btn.textContent = oldText;
+}
+async function mailCard(btn) {
+    if (typeof html2canvas === 'undefined') { alert('圖檔元件未載入，請改用「下載回饋卡圖檔」後再手動寄出。'); return; }
+    const r = window._fbRec || {};
+    const oldText = btn.textContent; btn.disabled = true; btn.textContent = '產生圖檔中…';
+    const foot = document.getElementById('fbFoot'); foot.style.display = 'none';
+    try {
+        const canvas = await html2canvas(document.getElementById('fbCard'), { scale: 2, backgroundColor: '#fffdf5', useCORS: true, logging: false });
+        const image = canvas.toDataURL('image/png');
+        foot.style.display = '';
+        btn.textContent = '寄送中…';
+        const mailId = 'wm' + Date.now() + Math.floor(Math.random() * 100000);
+        await fetch(GAS_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'wt_send_card', mail_id: mailId, image, teacher: r.teacher || '', cls: r.cls || '', date: r.date || '', period: r.period || '', subject: r.subject || '' }) });
+        let done = false;
+        for (let t = 0; t < 12 && !done; t++) {
+            await new Promise(rs => setTimeout(rs, 3000));
+            try {
+                const res = await fetch(GAS_URL + '?action=wt_mail_status&id=' + encodeURIComponent(mailId));
+                const j = await res.json();
+                if (j && j.status === 'ok') { btn.textContent = '✅ 已寄到 Muse 信箱'; done = true; }
+                else if (j && j.status === 'err') { btn.textContent = '⚠️ 寄送失敗，請改用下載'; done = true; }
+            } catch (e) { /* 繼續等 */ }
+        }
+        if (!done) btn.textContent = '已送出，請稍後到信箱確認';
+    } catch (e) {
+        foot.style.display = '';
+        btn.textContent = '⚠️ 寄送失敗，請改用下載';
+    }
+    setTimeout(() => { btn.disabled = false; btn.textContent = oldText; }, 4000);
 }
 function closeFeedback() { $('fbModal').style.display = 'none'; document.body.classList.remove('fb-open'); }
 </script>
