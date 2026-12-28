@@ -304,8 +304,11 @@ function peikeSubjectsFor(cls) {
     const list = (settings.peike || {})[cls];
     return (list && list.length) ? list.map(x => x.subject) : null;
 }
+let lastRefreshCls = '';
 function refreshSubjects() {
     const cls = $('grade_class').value;
+    const clsChanged = lastRefreshCls !== '' && cls !== lastRefreshCls;
+    lastRefreshCls = cls;
     const prev = $('subject').value;
     const pk = (cls && cls !== '其他') ? peikeSubjectsFor(cls) : null;
     const items = pk ? pk.slice() : settings.subjects.slice();
@@ -313,14 +316,14 @@ function refreshSubjects() {
     fillSelect($('subject'), items);
     if (items.includes(prev)) $('subject').value = prev;
     toggleOther('subject');
-    autofillTeacher();
+    autofillTeacher(clsChanged);
 }
-function autofillTeacher() {
+function autofillTeacher(force) {
     const cls = $('grade_class').value, subj = $('subject').value;
     const hit = ((settings.peike || {})[cls] || []).find(x => x.subject === subj);
     if (!hit || !hit.teacher) return;
     const cur = $('teacher_name').value.trim();
-    if (cur === '' || cur === lastAutoTeacher) { $('teacher_name').value = hit.teacher; lastAutoTeacher = hit.teacher; }
+    if (force || cur === '' || cur === lastAutoTeacher) { $('teacher_name').value = hit.teacher; lastAutoTeacher = hit.teacher; }
 }
 $('grade_class').addEventListener('change', () => { toggleOther('grade_class'); refreshSubjects(); applyTimetable(); });
 $('subject').addEventListener('change', () => { toggleOther('subject'); autofillTeacher(); });
@@ -338,19 +341,23 @@ function ttHit() {
     const hit = (c && c[String(day)] && c[String(day)][per]) || null;
     return hit ? { day, cls, per, subject: hit.subject, teacher: hit.teacher } : null;
 }
+let lastTTKey = '';
 function applyTimetable() {
     const hint = $('tt_hint');
     const hit = ttHit();
     if (!hit) { hint.style.display = 'none'; return; }
+    const key = $('date_observe').value + '|' + hit.cls + '|' + hit.per;
+    const newContext = key !== lastTTKey;
+    lastTTKey = key;
     const opts = [...$('subject').options].map(o => o.value);
     if (hit.subject && !opts.includes(hit.subject)) {
         const o = document.createElement('option'); o.textContent = hit.subject; $('subject').appendChild(o);
     }
     if (hit.subject) { $('subject').value = hit.subject; toggleOther('subject'); }
     const cur = $('teacher_name').value.trim();
-    if (hit.teacher && (cur === '' || cur === lastAutoTeacher || cur === lastAutoTT)) $('teacher_name').value = hit.teacher;
-    if (hit.teacher) lastAutoTT = hit.teacher;
-    hint.textContent = '🗓️ 依課表：星期' + WD_NAMES[hit.day] + '・' + hit.per + '・' + hit.cls + ' 是「' + (hit.subject || '') + '」' + (hit.teacher ? '（' + hit.teacher + ' 老師）' : '') + '，已自動帶入，可再修改。';
+    let teacherSet = false;
+    if (hit.teacher && (newContext || cur === '' || cur === lastAutoTeacher || cur === lastAutoTT)) { $('teacher_name').value = hit.teacher; lastAutoTT = hit.teacher; teacherSet = true; }
+    hint.textContent = '🗓️ 依課表：星期' + WD_NAMES[hit.day] + '・' + hit.per + '・' + hit.cls + ' 是「' + (hit.subject || '') + '」' + (hit.teacher ? '（' + hit.teacher + ' 老師）' : '') + (teacherSet ? '，已自動帶入，可再修改。' : '，科目已帶入；教師欄保留您填寫的值。');
     hint.style.display = '';
 }
 $('date_observe').addEventListener('change', applyTimetable);
