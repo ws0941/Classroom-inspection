@@ -98,6 +98,7 @@
                 <label class="block text-sm font-bold text-slate-600 mb-1.5" for="teacher_name">任課教師 <span class="text-rose-500">*</span></label>
                 <input type="text" id="teacher_name" class="field" list="teacher_list" placeholder="輸入姓名（名單外可直接打字）">
                 <datalist id="teacher_list"></datalist>
+                <p id="tt_hint" class="text-xs font-bold text-teal-700 mt-1.5" style="display:none"></p>
             </div>
             <div>
                 <label class="block text-sm font-bold text-slate-600 mb-1.5" for="theme">本月走察主題</label>
@@ -138,7 +139,42 @@
         <button type="button" id="retry-queue" class="mt-3 px-4 py-2 rounded-xl bg-amber-500 text-white text-sm font-black active:scale-95 transition">立即重送</button>
     </div>
 
-    <p class="text-center text-xs text-slate-400 font-bold mt-4">班級／科目／教師／主題名單由試算表「00_設定」分頁維護，在那裡增刪後，本頁下次開啟自動更新。</p>
+    <!-- 配課表設定（自行維護） -->
+    <div class="bg-white rounded-3xl shadow p-5 mt-4">
+        <div class="flex items-center justify-between">
+            <div class="font-black text-teal-800 text-sm">📚 配課表設定（自行維護）</div>
+            <button type="button" id="peike-toggle" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-black active:scale-95 transition">展開</button>
+        </div>
+        <p class="text-xs text-slate-500 font-bold mt-1">選班級就能增刪該班的科目與任課教師；儲存後寫回試算表「04_配課表」分頁，選班級時科目自動過濾、選科目自動帶出老師。也可以直接在試算表分頁裡改，效果一樣。</p>
+        <div id="peike-body" style="display:none" class="mt-3">
+            <label class="block text-sm font-bold text-slate-600 mb-1.5" for="peike_class">編輯班級</label>
+            <select id="peike_class" class="field"></select>
+            <div id="peike_rows" class="mt-3 space-y-2"></div>
+            <button type="button" id="peike_add" class="mt-3 px-4 py-2 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 text-sm font-black active:scale-95 transition">＋ 新增一科</button>
+            <button type="button" id="peike_save" class="mt-4 w-full py-3 rounded-xl bg-teal-600 text-white font-black shadow active:scale-[.98] transition">💾 儲存配課表到試算表</button>
+            <p id="peike_status" class="text-xs font-bold text-slate-500 mt-2"></p>
+        </div>
+    </div>
+
+    <!-- 課表設定（自行維護） -->
+    <div class="bg-white rounded-3xl shadow p-5 mt-4">
+        <div class="flex items-center justify-between">
+            <div class="font-black text-teal-800 text-sm">🗓️ 課表設定（自行維護）</div>
+            <button type="button" id="tt-toggle" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-black active:scale-95 transition">展開</button>
+        </div>
+        <p class="text-xs text-slate-500 font-bold mt-1">選班級後逐格改科目，儲存後寫回試算表「05_課表」分頁。走察時選好日期與節次，科目和老師會依這張課表自動帶入；教師依配課表自動對應（格子下方小字），改科目會一起改教師。</p>
+        <div id="tt-body" style="display:none" class="mt-3">
+            <label class="block text-sm font-bold text-slate-600 mb-1.5" for="tt_class">編輯班級</label>
+            <select id="tt_class" class="field"></select>
+            <div class="overflow-x-auto mt-3">
+                <table id="tt_grid" style="border-collapse:separate;border-spacing:4px;min-width:560px;width:100%"></table>
+            </div>
+            <button type="button" id="tt_save" class="mt-4 w-full py-3 rounded-xl bg-teal-600 text-white font-black shadow active:scale-[.98] transition">💾 儲存課表到試算表</button>
+            <p id="tt_status" class="text-xs font-bold text-slate-500 mt-2"></p>
+        </div>
+    </div>
+
+    <p class="text-center text-xs text-slate-400 font-bold mt-4">班級／科目／教師／主題名單由試算表「00_設定」分頁維護，配課表由「04_配課表」、週課表由「05_課表」分頁維護，在那裡增刪後，本頁下次開啟自動更新。</p>
 
     <p class="text-center text-xs text-slate-400 font-bold mt-5">溪海國小五分鐘智慧教室走察暨教學精進系統・正式版</p>
 </div>
@@ -182,6 +218,8 @@ const DEFAULTS = {
     subjects: ['國語','數學','英語','自然','社會','生活','健康與體育','藝術','綜合活動','資訊','本土語言','閱讀','其他'],
     teachers: [],
     themes: ['（本月主題待定）','學生思考與表達','同儕合作學習','提問與回饋','素養導向任務'],
+    peike: {}, peikeRows: [],
+    timetable: {}, timeRows: [],
 };
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyirJT1fR_XUZUrHw3adIFxx47G9gRRGeTwQniOYiXw_VtZxfBxyPRe9kIQZN7-fBD8dQ/exec';
 
@@ -243,6 +281,7 @@ function applySettings() {
     fillSelect($('theme'), settings.themes);
     $('teacher_list').innerHTML = settings.teachers.map(x => `<option value="${x}">`).join('');
     toggleOther('grade_class'); toggleOther('subject');
+    refreshSubjects();
 }
 function toggleOther(base) {
     const sel = $(base), other = $(base + '_other');
@@ -250,8 +289,63 @@ function toggleOther(base) {
     other.style.display = isOther ? '' : 'none';
     if (isOther) other.focus();
 }
-$('grade_class').addEventListener('change', () => toggleOther('grade_class'));
-$('subject').addEventListener('change', () => toggleOther('subject'));
+/* 配課連動：選班級→科目只列該班的；選科目→自動帶出任課教師（可再手改，如代課） */
+let lastAutoTeacher = '';
+function peikeSubjectsFor(cls) {
+    const list = (settings.peike || {})[cls];
+    return (list && list.length) ? list.map(x => x.subject) : null;
+}
+function refreshSubjects() {
+    const cls = $('grade_class').value;
+    const prev = $('subject').value;
+    const pk = (cls && cls !== '其他') ? peikeSubjectsFor(cls) : null;
+    const items = pk ? pk.slice() : settings.subjects.slice();
+    if (!items.includes('其他')) items.push('其他');
+    fillSelect($('subject'), items);
+    if (items.includes(prev)) $('subject').value = prev;
+    toggleOther('subject');
+    autofillTeacher();
+}
+function autofillTeacher() {
+    const cls = $('grade_class').value, subj = $('subject').value;
+    const hit = ((settings.peike || {})[cls] || []).find(x => x.subject === subj);
+    if (!hit || !hit.teacher) return;
+    const cur = $('teacher_name').value.trim();
+    if (cur === '' || cur === lastAutoTeacher) { $('teacher_name').value = hit.teacher; lastAutoTeacher = hit.teacher; }
+}
+$('grade_class').addEventListener('change', () => { toggleOther('grade_class'); refreshSubjects(); applyTimetable(); });
+$('subject').addEventListener('change', () => { toggleOther('subject'); autofillTeacher(); });
+
+/* 課表連動：日期（自動換算星期）＋節次＋班級 → 依「05_課表」帶入科目與教師 */
+let lastAutoTT = '';
+const WD_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
+function ttHit() {
+    const d = $('date_observe').value;
+    if (!d) return null;
+    const day = new Date(d + 'T12:00:00').getDay();
+    if (day < 1 || day > 5) return null;
+    const cls = $('grade_class').value, per = $('period').value;
+    const c = (settings.timetable || {})[cls];
+    const hit = (c && c[String(day)] && c[String(day)][per]) || null;
+    return hit ? { day, cls, per, subject: hit.subject, teacher: hit.teacher } : null;
+}
+function applyTimetable() {
+    const hint = $('tt_hint');
+    const hit = ttHit();
+    if (!hit) { hint.style.display = 'none'; return; }
+    const opts = [...$('subject').options].map(o => o.value);
+    if (hit.subject && !opts.includes(hit.subject)) {
+        const o = document.createElement('option'); o.textContent = hit.subject; $('subject').appendChild(o);
+    }
+    if (hit.subject) { $('subject').value = hit.subject; toggleOther('subject'); }
+    const cur = $('teacher_name').value.trim();
+    if (hit.teacher && (cur === '' || cur === lastAutoTeacher || cur === lastAutoTT)) $('teacher_name').value = hit.teacher;
+    if (hit.teacher) lastAutoTT = hit.teacher;
+    hint.textContent = '🗓️ 依課表：星期' + WD_NAMES[hit.day] + '・' + hit.per + '・' + hit.cls + ' 是「' + (hit.subject || '') + '」' + (hit.teacher ? '（' + hit.teacher + ' 老師）' : '') + '，已自動帶入，可再修改。';
+    hint.style.display = '';
+}
+$('date_observe').addEventListener('change', applyTimetable);
+$('period').addEventListener('change', applyTimetable);
 /* 名單：開啟時向後端讀取最新版（試算表「00_設定」），失敗就用上次快取或預設 */
 async function loadRemoteConfig() {
     try {
@@ -259,7 +353,7 @@ async function loadRemoteConfig() {
         const cfg = await res.json();
         if (cfg && cfg.classes && cfg.classes.length) {
             const keep = { grade_class: $('grade_class').value, subject: $('subject').value, theme: $('theme').value };
-            settings = { classes: cfg.classes.slice(), subjects: cfg.subjects.slice(), teachers: cfg.teachers || [], themes: cfg.themes || [] };
+            settings = { classes: cfg.classes.slice(), subjects: cfg.subjects.slice(), teachers: cfg.teachers || [], themes: cfg.themes || [], peike: cfg.peike || {}, peikeRows: cfg.peikeRows || [], timetable: cfg.timetable || {}, timeRows: cfg.timeRows || [] };
             if (!settings.classes.includes('其他')) settings.classes.push('其他');
             if (!settings.subjects.includes('其他')) settings.subjects.push('其他');
             localStorage.setItem(LS_CONF, JSON.stringify(settings));
@@ -268,6 +362,10 @@ async function loadRemoteConfig() {
             if (settings.subjects.includes(keep.subject)) $('subject').value = keep.subject;
             if (settings.themes.includes(keep.theme)) $('theme').value = keep.theme;
             toggleOther('grade_class'); toggleOther('subject');
+            refreshSubjects();
+            if (keep.subject) { const opts = [...$('subject').options].map(o => o.value); if (opts.includes(keep.subject)) { $('subject').value = keep.subject; toggleOther('subject'); } }
+            if (!window._hadDraft) applyTimetable();
+            initPeikeModel(); initTTEditor();
         }
     } catch (e) { /* 離線：沿用快取名單 */ }
 }
@@ -298,6 +396,7 @@ function saveDraft() {
 }
 function restoreDraft() {
     const draft = loadJSON(LS_DRAFT, null);
+    window._hadDraft = !!draft;
     $('date_observe').value = new Date().toLocaleDateString('sv-SE');
     $('observer').value = localStorage.getItem(LS_OBS) || '';
     if (!draft) return;
@@ -305,6 +404,8 @@ function restoreDraft() {
     DIMS.forEach(d => { if (draft[d.key]) { const r = document.querySelector(`input[name="${d.key}"][value="${draft[d.key]}"]`); if (r) r.checked = true; }
         (draft[d.key + '_items'] || []).forEach(v => { const c = document.querySelector(`input[type="checkbox"][data-dim="${d.key}"][value="${v}"]`); if (c) c.checked = true; }); });
     toggleOther('grade_class'); toggleOther('subject');
+    refreshSubjects();
+    if (draft.subject) { const opts = [...$('subject').options].map(o => o.value); if (opts.includes(draft.subject)) { $('subject').value = draft.subject; toggleOther('subject'); } }
 }
 document.addEventListener('input', saveDraft);
 document.addEventListener('change', saveDraft);
@@ -391,8 +492,170 @@ $('wt-form').addEventListener('submit', async e => {
     }
 });
 
+/* 配課表設定（自行維護）：資料存試算表「04_配課表」，表單動態讀取；換學年改這裡即可 */
+let peikeModel = [];
+let peikeEditCls = ''; // 目前畫面上正在編輯的班級（切換班級前先用它把畫面上的修改收回 model）
+function initPeikeModel() {
+    if (Array.isArray(settings.peikeRows) && settings.peikeRows.length) {
+        peikeModel = settings.peikeRows.map(r => ({ cls: r[0], subject: r[1], teacher: r[2] || '', domain: r[3] || '', main: r[4] || '', periods: r[5] || '' }));
+    } else {
+        peikeModel = [];
+        Object.keys(settings.peike || {}).forEach(cls => (settings.peike[cls] || []).forEach(x => peikeModel.push({ cls, subject: x.subject, teacher: x.teacher || '', domain: '', main: '', periods: '' })));
+    }
+    const classes = [...new Set([...settings.classes.filter(c => c !== '其他'), ...peikeModel.map(r => r.cls)])];
+    fillSelect($('peike_class'), classes.length ? classes : settings.classes);
+    renderPeikeRows();
+}
+function collectPeikeEditor() {
+    const cls = peikeEditCls;
+    if (!cls) return;
+    const domRows = [...document.querySelectorAll('#peike_rows .peike-row')].map(row => ({
+        subject: row.querySelector('.pk-sub').value.trim(), teacher: row.querySelector('.pk-tch').value.trim()
+    })).filter(r => r.subject);
+    const kept = peikeModel.filter(r => r.cls === cls);
+    peikeModel = peikeModel.filter(r => r.cls !== cls).concat(domRows.map(r => {
+        const old = kept.find(o => o.subject === r.subject) || {};
+        return { cls, subject: r.subject, teacher: r.teacher, domain: old.domain || '', main: old.main || '', periods: old.periods || '' };
+    }));
+}
+function renderPeikeRows() {
+    const cls = $('peike_class').value;
+    peikeEditCls = cls;
+    const rows = peikeModel.filter(r => r.cls === cls);
+    $('peike_rows').innerHTML = rows.length ? rows.map(r => `
+        <div class="peike-row flex gap-2">
+            <input type="text" class="field pk-sub" value="${String(r.subject).replace(/"/g, '&quot;')}" placeholder="科目">
+            <input type="text" class="field pk-tch" value="${String(r.teacher || '').replace(/"/g, '&quot;')}" placeholder="任課教師" style="max-width:40%">
+            <button type="button" class="pk-del px-3 rounded-xl bg-rose-50 text-rose-500 border border-rose-200 font-black active:scale-95 transition">✕</button>
+        </div>`).join('') : '<p class="text-xs text-slate-400 font-bold">這個班級還沒有配課資料，按「＋ 新增一科」開始輸入。</p>';
+    document.querySelectorAll('#peike_rows .pk-del').forEach(b => b.addEventListener('click', () => b.closest('.peike-row').remove()));
+}
+$('peike-toggle').addEventListener('click', () => {
+    const b = $('peike-body'); const open = b.style.display !== 'none';
+    b.style.display = open ? 'none' : '';
+    $('peike-toggle').textContent = open ? '展開' : '收合';
+});
+$('peike_class').addEventListener('change', () => { collectPeikeEditor(); renderPeikeRows(); });
+$('peike_add').addEventListener('click', () => {
+    collectPeikeEditor();
+    peikeModel.push({ cls: $('peike_class').value, subject: '', teacher: '', domain: '', main: '', periods: '' });
+    renderPeikeRows();
+    const subs = document.querySelectorAll('#peike_rows .pk-sub');
+    if (subs.length) subs[subs.length - 1].focus();
+});
+$('peike_save').addEventListener('click', async () => {
+    collectPeikeEditor();
+    const rows = peikeModel.filter(r => r.subject).map(r => [r.cls, r.subject, r.teacher, r.domain, r.main, r.periods]);
+    if (!rows.length) { $('peike_status').textContent = '⚠️ 沒有任何配課資料可儲存。'; return; }
+    $('peike_status').textContent = '儲存中…';
+    try {
+        await fetch(GAS_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'wt_peike_save', rows }) });
+        for (let t = 0; t < 8; t++) {
+            await new Promise(r => setTimeout(r, 2500));
+            try {
+                const res = await fetch(GAS_URL + '?action=wt_config');
+                const cfg = await res.json();
+                if (cfg && cfg.peikeRows && cfg.peikeRows.length === rows.length) {
+                    settings.peike = cfg.peike || {}; settings.peikeRows = cfg.peikeRows;
+                    localStorage.setItem(LS_CONF, JSON.stringify(settings));
+                    initPeikeModel(); refreshSubjects();
+                    $('peike_status').textContent = '✅ 已儲存到試算表（共 ' + rows.length + ' 筆），表單名單已同步更新。';
+                    return;
+                }
+            } catch (e) { /* 繼續等 */ }
+        }
+        $('peike_status').textContent = '已送出，但後端還沒回應確認；請稍後重開本頁檢查，或直接到試算表「04_配課表」確認。';
+    } catch (e) { $('peike_status').textContent = '⚠️ 儲存失敗（網路問題），請連上網路後再試。'; }
+});
+
+/* 課表設定（自行維護）：資料存試算表「05_課表」；格子只選科目，教師依配課表自動對應 */
+let ttModel = [];
+let ttEditCls = '';
+const TT_PERIODS = ['第一節','第二節','第三節','第四節','第五節','第六節','第七節'];
+const TT_WD = ['一','二','三','四','五'];
+function initTTEditor() {
+    ttModel = (settings.timeRows || []).map(r => ({ cls: r[0], wd: Number(r[1]), period: r[2], subject: r[3], teacher: r[4] || '' }));
+    const classes = [...new Set([...settings.classes.filter(c => c !== '其他'), ...ttModel.map(r => r.cls)])];
+    fillSelect($('tt_class'), classes.length ? classes : settings.classes);
+    renderTTGrid();
+}
+function ttPeikeTeacher(cls, subject) {
+    const hit = ((settings.peike || {})[cls] || []).find(x => x.subject === subject);
+    return hit ? (hit.teacher || '') : '';
+}
+function collectTTEditor() {
+    if (!ttEditCls) return;
+    const kept = ttModel.filter(r => r.cls === ttEditCls);
+    const rows = [];
+    document.querySelectorAll('#tt_grid .tt-cell').forEach(sel => {
+        const subject = sel.value;
+        if (!subject) return;
+        const wd = Number(sel.dataset.wd), per = sel.dataset.per;
+        const old = kept.find(r => r.wd === wd && r.period === per);
+        const teacher = (old && old.subject === subject) ? old.teacher : ttPeikeTeacher(ttEditCls, subject);
+        rows.push({ cls: ttEditCls, wd, period: per, subject, teacher });
+    });
+    ttModel = ttModel.filter(r => r.cls !== ttEditCls).concat(rows);
+}
+function renderTTGrid() {
+    const cls = $('tt_class').value;
+    ttEditCls = cls;
+    const subjects = [...new Set([...(((settings.peike || {})[cls] || []).map(x => x.subject)), ...ttModel.filter(r => r.cls === cls).map(r => r.subject)])];
+    const cellOf = (wd, per) => ttModel.find(r => r.cls === cls && r.wd === wd && r.period === per);
+    let html = '<tr><th style="width:52px"></th>' + TT_WD.map(w => '<th class="text-xs font-black text-slate-500">週' + w + '</th>').join('') + '</tr>';
+    TT_PERIODS.forEach(per => {
+        html += '<tr><td class="text-xs font-black text-slate-500" style="white-space:nowrap">' + per + '</td>';
+        for (let wd = 1; wd <= 5; wd++) {
+            const c = cellOf(wd, per);
+            const opts = ['<option value="">（空）</option>'].concat(subjects.map(s => '<option' + (c && c.subject === s ? ' selected' : '') + '>' + s + '</option>')).join('');
+            html += '<td><select class="field tt-cell" data-wd="' + wd + '" data-per="' + per + '" style="padding:6px 4px;font-size:12px">' + opts + '</select>' +
+                '<div class="tt-tch text-center" style="font-size:10px;color:#0f7668;font-weight:700;min-height:13px">' + (c ? (c.teacher || '') : '') + '</div></td>';
+        }
+        html += '</tr>';
+    });
+    $('tt_grid').innerHTML = html;
+    document.querySelectorAll('#tt_grid .tt-cell').forEach(sel => sel.addEventListener('change', () => {
+        const tch = ttPeikeTeacher(ttEditCls, sel.value);
+        const div = sel.parentElement.querySelector('.tt-tch');
+        if (div) div.textContent = sel.value ? tch : '';
+    }));
+}
+$('tt-toggle').addEventListener('click', () => {
+    const b = $('tt-body'); const open = b.style.display !== 'none';
+    b.style.display = open ? 'none' : '';
+    $('tt-toggle').textContent = open ? '展開' : '收合';
+});
+$('tt_class').addEventListener('change', () => { collectTTEditor(); renderTTGrid(); });
+$('tt_save').addEventListener('click', async () => {
+    collectTTEditor();
+    const rows = ttModel.map(r => [r.cls, r.wd, r.period, r.subject, r.teacher]);
+    if (!rows.length) { $('tt_status').textContent = '⚠️ 沒有任何課表資料可儲存。'; return; }
+    $('tt_status').textContent = '儲存中…';
+    try {
+        await fetch(GAS_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'wt_timetable_save', rows }) });
+        for (let t = 0; t < 8; t++) {
+            await new Promise(r => setTimeout(r, 2500));
+            try {
+                const res = await fetch(GAS_URL + '?action=wt_config');
+                const cfg = await res.json();
+                if (cfg && cfg.timeRows && cfg.timeRows.length === rows.length) {
+                    settings.timetable = cfg.timetable || {}; settings.timeRows = cfg.timeRows;
+                    localStorage.setItem(LS_CONF, JSON.stringify(settings));
+                    initTTEditor(); applyTimetable();
+                    $('tt_status').textContent = '✅ 已儲存到試算表（共 ' + rows.length + ' 格），課表帶入已同步更新。';
+                    return;
+                }
+            } catch (e) { /* 繼續等 */ }
+        }
+        $('tt_status').textContent = '已送出，但後端還沒回應確認；請稍後重開本頁檢查，或直接到試算表「05_課表」確認。';
+    } catch (e) { $('tt_status').textContent = '⚠️ 儲存失敗（網路問題），請連上網路後再試。'; }
+});
+
 applySettings();
 restoreDraft();
+initPeikeModel();
+initTTEditor();
+if (!window._hadDraft) applyTimetable();
 renderQueue();
 renderTimer();
 loadRemoteConfig();
