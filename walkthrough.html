@@ -128,6 +128,15 @@
             </div>
         </section>
 
+        <!-- 課堂實況照片 -->
+        <section class="space-y-3">
+            <h2 class="text-base font-black text-teal-800">四、課堂實況照片（選填）</h2>
+            <p class="text-xs text-slate-500 font-bold">拍下這堂課的實況（最多 3 張），會存入校長自己的雲端資料夾，作為走察紀錄存證；照片不放上給老師的回饋卡。</p>
+            <input type="file" id="photo_input" accept="image/*" multiple style="display:none">
+            <button type="button" id="photo_btn" class="w-full py-3 rounded-xl bg-white border-2 border-dashed border-teal-300 text-teal-700 font-black active:scale-[.98] transition">📷 拍照／選照片</button>
+            <div id="photo_grid" class="grid grid-cols-3 gap-2"></div>
+        </section>
+
         <button type="submit" class="w-full py-4 rounded-2xl bg-teal-600 text-white text-lg font-black shadow-lg hover:bg-teal-700 active:scale-[.98] transition">送出走察紀錄</button>
         <p id="draft-hint" class="text-center text-xs text-slate-400 font-bold">填寫中會自動存草稿在這台裝置</p>
     </form>
@@ -460,6 +469,7 @@ $('wt-form').addEventListener('submit', async e => {
         teacher: $('teacher_name').value.trim(), observer: $('observer').value.trim(),
         theme: $('theme').value, levels, evidence,
         highlight: $('highlight').value.trim(), whisper: $('whisper').value.trim(),
+        photos: photosArr.map(p => ({ data: p.data })),
     };
     const payload = Object.assign({ action: 'wt_submit', client_id: 'wt' + Date.now() + Math.floor(Math.random() * 100000) }, rec);
 
@@ -483,13 +493,52 @@ $('wt-form').addEventListener('submit', async e => {
     localStorage.setItem(LS_OBS, rec.observer);
 
     if (heart === null) {
-        const q = getQueue(); q.push(payload); localStorage.setItem(LS_QUEUE, JSON.stringify(q)); renderQueue();
-        alert('⚠️ 目前連不上後端，這筆紀錄已先留在這台裝置的「待送出」清單，連上網路後開啟本頁會自動補送，不會遺失。');
+        const q = getQueue(); q.push(payload);
+        let photoDropped = false;
+        try { localStorage.setItem(LS_QUEUE, JSON.stringify(q)); }
+        catch (qe) { // 裝置儲存空間不足：紀錄先排隊，照片無法保留
+            payload.photos = []; payload.photosDropped = true; photoDropped = true;
+            try { localStorage.setItem(LS_QUEUE, JSON.stringify(q)); } catch (qe2) { /* 連紀錄都存不下時維持原行為 */ }
+        }
+        renderQueue();
+        alert('⚠️ 目前連不上後端，這筆紀錄已先留在這台裝置的「待送出」清單，連上網路後開啟本頁會自動補送，不會遺失。' + (photoDropped ? '\n（注意：裝置儲存空間不足，這筆的照片未能保留，補送時只有文字紀錄。）' : ''));
     } else {
         localStorage.removeItem(LS_DRAFT);
         viewFeedback(rec, heart);
         e.target.reset(); restoreDraft(); renderTimer();
+        photosArr = []; renderPhotoGrid();
     }
+});
+
+/* 課堂實況照片：手機端先壓縮（最長邊 1280、JPEG 0.75）再送，存校長 Drive 專用資料夾 */
+let photosArr = [];
+function renderPhotoGrid() {
+    const g = $('photo_grid');
+    g.innerHTML = photosArr.map((p, i) =>
+        '<div style="position:relative">' +
+        '<img src="' + p.data + '" style="width:100%;height:84px;object-fit:cover;border-radius:12px">' +
+        '<button type="button" data-photo-del="' + i + '" style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:9999px;background:rgba(0,0,0,.65);color:#fff;font-weight:900;line-height:1">✕</button>' +
+        '</div>').join('');
+    g.querySelectorAll('[data-photo-del]').forEach(b => b.addEventListener('click', () => { photosArr.splice(+b.dataset.photoDel, 1); renderPhotoGrid(); }));
+    $('photo_btn').textContent = photosArr.length >= 3 ? '📷 已達 3 張上限' : '📷 拍照／選照片（還可 ' + (3 - photosArr.length) + ' 張）';
+}
+$('photo_btn').addEventListener('click', () => { if (photosArr.length < 3) $('photo_input').click(); });
+$('photo_input').addEventListener('change', async (e) => {
+    const files = [...e.target.files].slice(0, 3 - photosArr.length);
+    e.target.value = '';
+    for (const f of files) {
+        try {
+            const url = URL.createObjectURL(f);
+            const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+            const scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+            const cv = document.createElement('canvas');
+            cv.width = Math.round(img.naturalWidth * scale); cv.height = Math.round(img.naturalHeight * scale);
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            URL.revokeObjectURL(url);
+            photosArr.push({ data: cv.toDataURL('image/jpeg', 0.75) });
+        } catch (err) { /* 單張讀取失敗略過 */ }
+    }
+    renderPhotoGrid();
 });
 
 /* 配課表設定（自行維護）：資料存試算表「04_配課表」，表單動態讀取；換學年改這裡即可 */
