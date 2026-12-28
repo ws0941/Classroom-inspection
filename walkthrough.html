@@ -132,8 +132,13 @@
         <section class="space-y-3">
             <h2 class="text-base font-black text-teal-800">四、課堂實況照片（選填）</h2>
             <p class="text-xs text-slate-500 font-bold">拍下這堂課的實況（最多 3 張），會存入校長自己的雲端資料夾，作為走察紀錄存證；照片不放上給老師的回饋卡。</p>
-            <input type="file" id="photo_input" accept="image/*" multiple style="display:none">
-            <button type="button" id="photo_btn" class="w-full py-3 rounded-xl bg-white border-2 border-dashed border-teal-300 text-teal-700 font-black active:scale-[.98] transition">📷 拍照／選照片</button>
+            <input type="file" id="photo_cam" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;overflow:hidden">
+            <input type="file" id="photo_lib" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px;overflow:hidden">
+            <div class="grid grid-cols-2 gap-2">
+                <label for="photo_cam" id="photo_cam_label" class="py-3 rounded-xl bg-teal-600 text-white text-center font-black active:scale-[.98] transition cursor-pointer">📷 開相機拍照</label>
+                <label for="photo_lib" id="photo_lib_label" class="py-3 rounded-xl bg-white border-2 border-teal-300 text-teal-700 text-center font-black active:scale-[.98] transition cursor-pointer">🖼️ 從相簿選</label>
+            </div>
+            <p id="photo_count" class="text-xs font-bold text-slate-400"></p>
             <div id="photo_grid" class="grid grid-cols-3 gap-2"></div>
         </section>
 
@@ -527,13 +532,14 @@ function renderPhotoGrid() {
         '<button type="button" data-photo-del="' + i + '" style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:9999px;background:rgba(0,0,0,.65);color:#fff;font-weight:900;line-height:1">✕</button>' +
         '</div>').join('');
     g.querySelectorAll('[data-photo-del]').forEach(b => b.addEventListener('click', () => { photosArr.splice(+b.dataset.photoDel, 1); renderPhotoGrid(); }));
-    $('photo_btn').textContent = photosArr.length >= 3 ? '📷 已達 3 張上限' : '📷 拍照／選照片（還可 ' + (3 - photosArr.length) + ' 張）';
+    $('photo_count').textContent = photosArr.length ? '已選 ' + photosArr.length + '／3 張' : '';
 }
-$('photo_btn').addEventListener('click', () => { if (photosArr.length < 3) $('photo_input').click(); });
-$('photo_input').addEventListener('change', async (e) => {
-    const files = [...e.target.files].slice(0, 3 - photosArr.length);
-    e.target.value = '';
-    for (const f of files) {
+['photo_cam_label', 'photo_lib_label'].forEach(id => $(id).addEventListener('click', (e) => {
+    if (photosArr.length >= 3) { e.preventDefault(); alert('最多 3 張，先刪掉一張再拍。'); }
+}));
+async function handlePhotoFiles(files) {
+    const list = [...files].slice(0, 3 - photosArr.length);
+    for (const f of list) {
         try {
             const url = URL.createObjectURL(f);
             const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
@@ -546,7 +552,9 @@ $('photo_input').addEventListener('change', async (e) => {
         } catch (err) { /* 單張讀取失敗略過 */ }
     }
     renderPhotoGrid();
-});
+}
+$('photo_cam').addEventListener('change', (e) => { handlePhotoFiles(e.target.files); e.target.value = ''; });
+$('photo_lib').addEventListener('change', (e) => { handlePhotoFiles(e.target.files); e.target.value = ''; });
 
 /* 配課表設定（自行維護）：資料存試算表「04_配課表」，表單動態讀取；換學年改這裡即可 */
 let peikeModel = [];
