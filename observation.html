@@ -25,7 +25,7 @@
     .mchip input:checked + span { background: #203b32; border-color: #203b32; color: #fff; box-shadow: 0 2px 8px rgba(32,59,50,.35); }
     .mchip span:active { transform: scale(.96); }
     /* 證據晶片：≥44px 高、字級 ≥14px、三層分列可橫滑 */
-    .evrow { display: flex; gap: 8px; overflow-x: auto; flex-wrap: nowrap; padding: 4px 2px 8px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .evrow { display: flex; gap: 8px; overflow-x: visible; flex-wrap: wrap; padding: 4px 2px 8px; }
     .evrow::-webkit-scrollbar { display: none; }
     .evchip { flex: none; }
     .evchip input { display: none; }
@@ -316,7 +316,7 @@
     </section>
 
     <p class="text-center text-xs text-slate-400 font-bold mt-4">班級／科目／教師名單由試算表「00_設定」分頁維護，配課表由「04_配課表」、週課表由「05_課表」分頁維護；載入不到名單時，所有欄位都可以直接手動填寫。</p>
-    <p class="text-center text-xs text-slate-400 font-bold mt-5">溪海國小智慧觀議課系統 2.0・觀課表單 v5.0（階段一）</p>
+    <p class="text-center text-xs text-slate-400 font-bold mt-5">溪海國小智慧觀議課系統 2.0・觀課表單 v5.0.2（階段一）</p>
 </div>
 
 <script>
@@ -370,7 +370,7 @@ function genCode() {
     let r = ''; for (let i = 0; i < 3; i++) r += chars.charAt(Math.floor(Math.random() * chars.length));
     return 'OBS-' + ymd + '-' + r;
 }
-function freshPeriod() { return { modes: [], counts: { speak: 0, ask: 0, help: 0, show: 0 }, evidence: [], evOther: '', energy: 3, completion: 0 }; }
+function freshPeriod() { return { mode: '導學', counts: { speak: 0, ask: 0, help: 0, show: 0 }, evidence: [], evOther: '', energy: 3, completion: 0 }; }
 function freshState() {
     return {
         code: genCode(), observer: '', date: new Date().toLocaleDateString('sv-SE'), period: '第一節',
@@ -585,9 +585,9 @@ function renderPeriods() {
             <div class="text-[17px] font-black text-slate-800">${PERIOD_NAMES[i]} <span class="text-sm font-bold text-slate-400">${segRange(i)}</span></div>
             ${i === activePeriod ? '<span class="pcard-badge text-[11px] font-black px-2 py-1 rounded-full" style="background:#b18a50;color:#fff">目前時段</span>' : ''}
         </div>
-        <div class="text-[15px] font-black text-slate-500 mt-3 mb-2">四學模式（可複選）</div>
+        <div class="text-[15px] font-black text-slate-500 mt-3 mb-2">四學模式（單選）</div>
         <div class="grid grid-cols-4 gap-2">
-            ${MODES.map(m => `<label class="mchip"><input type="checkbox" data-p="${i}" data-mode="${m}" ${p.modes.includes(m) ? 'checked' : ''}><span>${m}</span></label>`).join('')}
+            ${MODES.map(m => `<label class="mchip"><input type="radio" name="mode-${i}" data-p="${i}" data-mode="${m}" ${p.mode === m ? 'checked' : ''}><span>${m}</span></label>`).join('')}
         </div>
         <div class="text-[15px] font-black text-slate-500 mt-4 mb-2">行為計數（點大鈕＋1・小鈕或長按可減一）</div>
         <div class="space-y-2">
@@ -625,7 +625,7 @@ function renderPeriods() {
 function bindPeriodEvents() {
     document.querySelectorAll('[data-mode]').forEach(inp => inp.addEventListener('change', () => {
         const p = S.periods[+inp.dataset.p];
-        p.modes = [...document.querySelectorAll(`input[data-mode][data-p="${inp.dataset.p}"]:checked`)].map(x => x.dataset.mode);
+        p.mode = inp.dataset.mode;
         vibrate(8); saveDraft();
     }));
     document.querySelectorAll('[data-ev]').forEach(inp => inp.addEventListener('change', () => {
@@ -897,7 +897,7 @@ function enqueue(payload) {
 /* ═══════ 議課摘要・本地組稿（階段一：模板草稿；階段二串 Gemini） ═══════ */
 $('gen_draft').addEventListener('click', () => {
     syncBasic();
-    const modesUsed = [...new Set(S.periods.flatMap(p => p.modes))];
+    const modesUsed = [...new Set(S.periods.map(p => p.mode).filter(Boolean))];
     const evCount = {};
     S.periods.forEach(p => p.evidence.forEach(ev => { evCount[ev] = (evCount[ev] || 0) + 1; }));
     const topEv = Object.keys(evCount).sort((a, b) => evCount[b] - evCount[a]).slice(0, 5);
@@ -925,7 +925,7 @@ $('gen_draft').addEventListener('click', () => {
 function buildPayload() {
     syncBasic();
     const periods = S.periods.map((p, i) => ({
-        time: segRange(i), modes: p.modes, counts: p.counts,
+        time: segRange(i), mode: p.mode, modes: p.mode ? [p.mode] : [], counts: p.counts,
         evidence: p.evidence.map(name => ({ name, tag: EV_TAG[name] || '' })),
         evidenceOther: p.evOther, energy: p.energy, completion: p.completion
     }));
@@ -1054,7 +1054,7 @@ $('import_file').addEventListener('change', async e => {
         for (let i = 0; i < 4; i++) {
             const p = ns.periods[i];
             const m = (raw.modes || [])[i];
-            if (m) p.modes = [modeMap[m] || m];
+            if (m) p.mode = modeMap[m] || m;
             COUNTERS.forEach(c => { p.counts[c.key] = ((raw.periodCounts || {})[c.key] || [])[i] || 0; });
             p.energy = (raw.energy || [])[i] || 3;
             p.completion = (raw.completion || [])[i] || 0;
