@@ -13,7 +13,10 @@
   .ev-fill { background:#0d9488; height:100%; border-radius:9999px; }
   .mo-track { background:#f1f5f9; border-radius:10px; height:90px; display:flex; align-items:flex-end; overflow:hidden; }
   .mo-fill { background:linear-gradient(180deg,#14b8a6,#0f7668); width:100%; border-radius:10px 10px 0 0; }
-  @media print { .no-print { display:none !important; } body { background:#fff; } }
+  @media print { .no-print { display:none !important; } body { background:#fff; }
+    body.only-teacher #dash > *:not(#teacherSection) { display:none !important; }
+    body.only-teacher #teacherSection { box-shadow:none !important; border:none !important; margin:0 !important; }
+  }
 </style>
 </head>
 <body class="text-slate-800">
@@ -83,6 +86,13 @@
     <div id="evGrid" class="grid md:grid-cols-2 xl:grid-cols-3 gap-5 mt-4"></div>
   </section>
 
+  <!-- 教育哲學理念分析 -->
+  <section class="bg-white rounded-2xl shadow border border-teal-100 p-6 mt-4">
+    <h2 class="text-lg font-black">教育哲學理念分析</h2>
+    <p class="text-xs font-bold text-slate-400 mt-1">每個向度連結一位教育思想家；「被看見次數」是該向度 A＋B 的筆數（依目前篩選）。理念是幫助我們重新理解日常教學價值的鏡子，不是人氣排行。</p>
+    <div id="philGrid" class="grid md:grid-cols-2 xl:grid-cols-3 gap-4 mt-4"></div>
+  </section>
+
   <!-- 教學亮點 -->
   <section class="bg-white rounded-2xl shadow border border-teal-100 p-6 mt-4">
     <h2 class="text-lg font-black">教學亮點故事</h2>
@@ -90,15 +100,52 @@
     <div id="hlList" class="mt-4 space-y-3"></div>
   </section>
 
+  <!-- AI 教學洞察 -->
+  <section class="bg-white rounded-2xl shadow border border-amber-200 p-6 mt-4">
+    <h2 class="text-lg font-black">AI 教學洞察・課發會分享稿</h2>
+    <p class="text-xs font-bold text-slate-400 mt-1">由 AI 分析師依彙整數據撰寫：只報趨勢、不點名、不排名，C 不作缺失解讀。產生的文字請先過目，再分享到課程發展會議。</p>
+    <div class="no-print flex flex-wrap items-end gap-3 mt-3">
+      <label class="text-xs font-black text-slate-500">月份
+        <select id="rMonth" class="block mt-1 px-3 py-2 rounded-lg border-2 border-amber-200 font-black bg-white"></select></label>
+      <button id="rGo" class="px-4 py-2 rounded-lg bg-amber-500 text-white font-black active:scale-[.97] transition">產生本月洞察</button>
+      <button id="rCopy" class="px-4 py-2 rounded-lg bg-white border-2 border-amber-300 text-amber-700 font-black active:scale-[.97] transition" style="display:none">複製全文</button>
+      <span id="rMsg" class="text-sm font-bold text-slate-400"></span>
+    </div>
+    <div id="rOut" class="mt-4 bg-amber-50/60 border border-amber-100 rounded-xl p-5 font-bold text-slate-700 leading-[1.9] whitespace-pre-wrap" style="display:none"></div>
+  </section>
+
+  <!-- 教師個人專業成長報告 -->
+  <section id="teacherSection" class="bg-white rounded-2xl shadow border border-teal-100 p-6 mt-4">
+    <h2 class="text-lg font-black">教師個人專業成長報告</h2>
+    <p class="text-xs font-bold text-slate-400 mt-1">由校長產生、列印後轉交老師本人。內容只有這位教師自己的紀錄：常被看見的證據、亮點、悄悄話與教育心語——不與他人比較、不排名。</p>
+    <div class="no-print flex flex-wrap items-end gap-3 mt-3">
+      <label class="text-xs font-black text-slate-500">教師
+        <select id="tTeacher" class="block mt-1 px-3 py-2 rounded-lg border-2 border-teal-200 font-black bg-white"></select></label>
+      <label class="text-xs font-black text-slate-500">期間
+        <select id="tMonth" class="block mt-1 px-3 py-2 rounded-lg border-2 border-teal-200 font-black bg-white"></select></label>
+      <button id="tGo" class="px-4 py-2 rounded-lg bg-teal-600 text-white font-black active:scale-[.97] transition">產生報告</button>
+      <button id="tPrint" class="px-4 py-2 rounded-lg bg-white border-2 border-teal-300 text-teal-700 font-black active:scale-[.97] transition" style="display:none">列印這份報告</button>
+      <span id="tMsg" class="text-sm font-bold text-slate-400"></span>
+    </div>
+    <div id="tReport" class="mt-4" style="display:none"></div>
+  </section>
+
   <footer class="text-xs font-bold text-slate-400 leading-relaxed mt-6">
-    資料來源：五分鐘教室走察紀錄（唯讀彙整，不更動原始紀錄）。本頁為階段一雛形：總覽、五大向度與證據分布、每月趨勢與篩選、亮點故事。
-    階段二（AI 教學洞察、哲學理念分析、教師個人成長報告）與階段三（成果分享中心）將陸續加入。
+    資料來源：五分鐘教室走察紀錄（唯讀彙整，不更動原始紀錄）。已完成：階段一（總覽、向度與證據分布、趨勢、篩選、亮點）、階段二（哲學理念分析、AI 教學洞察、教師個人成長報告）。
+    階段三成果分享中心（月報電子報、學期報告、年度專刊）將陸續加入。
   </footer>
 </div>
 
 <script>
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyirJT1fR_XUZUrHw3adIFxx47G9gRRGeTwQniOYiXw_VtZxfBxyPRe9kIQZN7-fBD8dQ/exec';
 const DIMKEYS = ['d1','d2','d3','d4','d5'];
+const PHIL = {
+  d1: { name: '約翰・杜威 John Dewey', focus: '經驗學習・從做中學' },
+  d2: { name: '蘇格拉底 Socrates', focus: '提問・思辨・探究' },
+  d3: { name: '保羅・弗雷勒 Paulo Freire', focus: '對話・共同建構' },
+  d4: { name: '維高斯基 Lev Vygotsky', focus: '社會互動・鷹架支持' },
+  d5: { name: '瑪麗亞・蒙特梭利 Maria Montessori', focus: '自主探索・生活實踐' }
+};
 let ALL = null; // {dims, total, teacherCount, records}
 
 // ===COMPUTE===
@@ -169,6 +216,17 @@ function render() {
         : '<p class="text-xs text-slate-400 font-bold">尚無勾選證據。</p>') + '</div>';
   }).join('');
 
+  const philMax = Math.max(1, ...DIMKEYS.map(k => s.dimStats[k].A + s.dimStats[k].B));
+  document.getElementById('philGrid').innerHTML = DIMKEYS.map(k => {
+    const seen = s.dimStats[k].A + s.dimStats[k].B, p = PHIL[k];
+    return '<div class="border border-teal-100 rounded-xl p-4 bg-teal-50/40">' +
+      '<div class="text-xs font-black text-teal-600">' + esc(ALL.dims[k]) + '</div>' +
+      '<div class="font-black mt-0.5">' + esc(p.name) + '</div>' +
+      '<div class="text-xs font-black text-amber-700 mt-0.5">' + esc(p.focus) + '</div>' +
+      '<div class="flex items-baseline gap-2 mt-3"><span class="text-3xl font-black text-teal-700">' + seen + '</span><span class="text-xs font-bold text-slate-400">次被看見</span></div>' +
+      '<div class="ev-track mt-1"><div class="ev-fill" style="width:' + Math.round(seen / philMax * 100) + '%"></div></div></div>';
+  }).join('');
+
   document.getElementById('hlList').innerHTML = s.highlights.length ? s.highlights.map(r =>
     '<div class="border border-teal-100 rounded-xl p-4 bg-teal-50/40"><div class="text-xs font-black text-teal-700">' +
     esc(r.date) + '・' + esc(r.cls) + '・' + esc(r.subject) + '</div><div class="font-bold text-slate-700 leading-relaxed mt-1">' + esc(r.highlight) + '</div></div>').join('')
@@ -184,7 +242,107 @@ function fillFilters() {
   };
   fill('fMonth', months, '全部月份'); fill('fGrade', grades, '全部年級'); fill('fSubject', subjects, '全部科目');
   ['fMonth', 'fGrade', 'fSubject'].forEach(id => document.getElementById(id).addEventListener('change', render));
+  const rm = document.getElementById('rMonth');
+  rm.innerHTML = months.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('');
+  const tt = document.getElementById('tTeacher');
+  tt.innerHTML = (ALL.teachers || []).map(t => '<option value="' + esc(t) + '">' + esc(t) + '</option>').join('');
+  const tm = document.getElementById('tMonth');
+  tm.innerHTML = '<option value="">全部期間</option>' + months.map(m => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join('');
 }
+
+let TDATA = null;
+async function loadTeacher() {
+  const code = sessionStorage.getItem('xihai_analytics_code');
+  const teacher = document.getElementById('tTeacher').value;
+  const month = document.getElementById('tMonth').value;
+  const msg = document.getElementById('tMsg');
+  if (!teacher) { msg.textContent = '尚無教師名單（可能還沒有走察紀錄）。'; return; }
+  msg.textContent = '彙整中…';
+  try {
+    const res = await fetch(GAS_URL + '?action=wt_teacher&code=' + encodeURIComponent(code) + '&teacher=' + encodeURIComponent(teacher) + '&month=' + encodeURIComponent(month));
+    const json = await res.json();
+    if (!json.ok) { msg.textContent = json.error || '產生失敗'; return; }
+    TDATA = json; msg.textContent = '';
+    renderTeacher(json);
+    document.getElementById('tPrint').style.display = '';
+  } catch (e) { msg.textContent = '連線失敗，請確認網路後再試。'; }
+}
+
+function renderTeacher(d) {
+  const dimRows = DIMKEYS.map(k => {
+    const s = d.dimStats[k];
+    const chips = (d.evTop[k] || []).map(x => '<span class="inline-block bg-teal-600/10 text-teal-800 rounded-full px-2.5 py-0.5 text-xs font-black mr-1 mb-1">' + esc(x.item) + ' ×' + x.n + '</span>').join('');
+    return '<div class="py-2 border-b border-dashed border-teal-100"><div class="flex items-baseline gap-2 flex-wrap"><span class="font-black text-teal-900">' + esc(ALL.dims[k]) + '</span>' +
+      '<span class="text-xs font-bold text-slate-400">A ' + s.A + '・B ' + s.B + '・C ' + s.C + '</span></div>' +
+      (chips ? '<div class="mt-1">' + chips + '</div>' : '<div class="text-xs font-bold text-slate-400 mt-1">尚無勾選證據</div>') + '</div>';
+  }).join('');
+  const hl = d.highlights.length ? d.highlights.map(h => '<div class="py-1.5"><span class="text-xs font-black text-teal-600">' + esc(h.date) + '・' + esc(h.cls) + '・' + esc(h.subject) + '</span><div class="font-bold text-slate-700">' + esc(h.text) + '</div></div>').join('') : '<p class="text-sm font-bold text-slate-400">尚無亮點文字紀錄。</p>';
+  const ws = d.whispers.length ? d.whispers.map(w => '<div class="py-1"><span class="text-xs font-black text-teal-600">' + esc(w.date) + '</span><div class="font-bold text-slate-700">' + esc(w.text) + '</div></div>').join('') : '';
+  const hearts = d.hearts.length ? d.hearts.map(h => '<div class="bg-amber-50 border border-amber-100 rounded-xl p-4 mb-2"><div class="text-xs font-black text-amber-700">' + esc(h.date) + '・' + esc(h.cls) + '・' + esc(h.subject) + '</div><div class="font-bold text-slate-700 leading-[1.9] whitespace-pre-wrap mt-1">' + esc(h.text) + '</div></div>').join('') : '<p class="text-sm font-bold text-slate-400">尚無教育心語。</p>';
+  document.getElementById('tReport').innerHTML =
+    '<div class="border-2 border-teal-100 rounded-2xl p-6 bg-[#fffdf5]">' +
+    '<div class="text-center"><div class="text-[11px] font-black tracking-[.25em] text-teal-600">HHES CLASSROOM WALKTHROUGH</div>' +
+    '<div class="text-2xl font-black mt-1">教師專業成長報告</div>' +
+    '<div class="text-xs font-black text-slate-400 mt-1">看見學習・欣賞教學・成就教師</div></div>' +
+    '<div class="mt-5 font-black text-lg">親愛的 ' + esc(d.teacher) + ' 老師：</div>' +
+    '<p class="text-sm font-bold text-slate-500 leading-relaxed mt-1">這份報告彙整了您被走察時留下的紀錄（' + esc(d.from) + ' ～ ' + esc(d.to) + '，共 ' + d.count + ' 次；班級：' + d.classes.map(esc).join('、') + '；科目：' + d.subjects.map(esc).join('、') + '）。它不是評鑑，只是把同事眼中看見的精彩，整理好交回您手上。</p>' +
+    '<h3 class="font-black text-teal-800 mt-5 mb-1">您常被看見的教學樣貌</h3>' + dimRows +
+    '<h3 class="font-black text-teal-800 mt-5 mb-1">教學亮點紀錄</h3>' + hl +
+    (ws ? '<h3 class="font-black text-teal-800 mt-5 mb-1">走察者的悄悄話</h3>' + ws : '') +
+    '<h3 class="font-black text-teal-800 mt-5 mb-1">教育心語（近期）</h3>' + hearts +
+    '<h3 class="font-black text-teal-800 mt-5 mb-1">AI 成長小語</h3>' +
+    '<div id="tAiOut" class="font-bold text-slate-700 leading-[1.9] whitespace-pre-wrap bg-teal-50/60 border border-teal-100 rounded-xl p-4" style="display:none"></div>' +
+    '<button id="tAi" class="no-print px-4 py-2 rounded-lg bg-amber-500 text-white font-black active:scale-[.97] transition">請 AI 寫一段成長小語</button> <span id="tAiMsg" class="text-sm font-bold text-slate-400"></span>' +
+    '<h3 class="font-black text-teal-800 mt-6 mb-1">給自己的話</h3>' +
+    '<div class="border-b-2 border-dashed border-slate-300 h-9"></div><div class="border-b-2 border-dashed border-slate-300 h-9"></div><div class="border-b-2 border-dashed border-slate-300 h-9"></div>' +
+    '<p class="text-[11px] font-bold text-slate-400 leading-relaxed mt-5">本報告由五分鐘教室走察紀錄彙整，非評鑑文件，僅供教師個人專業成長參考。C（本次未觀察到）只表示該次五分鐘未觀察到相關證據，不是缺失。</p>' +
+    '</div>';
+  const box = document.getElementById('tReport');
+  box.style.display = 'block';
+  document.getElementById('tAi').addEventListener('click', loadTeacherAi);
+}
+
+async function loadTeacherAi() {
+  const code = sessionStorage.getItem('xihai_analytics_code');
+  const out = document.getElementById('tAiOut'), msg = document.getElementById('tAiMsg'), btn = document.getElementById('tAi');
+  btn.disabled = true; msg.textContent = 'AI 正在寫…（約 10–20 秒）';
+  try {
+    const res = await fetch(GAS_URL + '?action=wt_teacher_ai&code=' + encodeURIComponent(code) + '&teacher=' + encodeURIComponent(TDATA.teacher) + '&month=' + encodeURIComponent(TDATA.month || ''));
+    const json = await res.json();
+    if (!json.ok) { msg.textContent = json.error || '產生失敗，請再試一次。'; }
+    else { out.textContent = json.aiText; out.style.display = 'block'; msg.textContent = ''; btn.style.display = 'none'; }
+  } catch (e) { msg.textContent = '連線失敗，請確認網路後再試。'; }
+  btn.disabled = false;
+}
+document.getElementById('tGo').addEventListener('click', loadTeacher);
+document.getElementById('tPrint').addEventListener('click', () => {
+  document.body.classList.add('only-teacher');
+  setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('only-teacher'), 500); }, 50);
+});
+
+async function loadReport() {
+  const code = sessionStorage.getItem('xihai_analytics_code');
+  const month = document.getElementById('rMonth').value;
+  const msg = document.getElementById('rMsg'), out = document.getElementById('rOut'), btn = document.getElementById('rGo');
+  if (!code || !month) { msg.textContent = '尚無可分析的月份。'; return; }
+  btn.disabled = true; msg.textContent = 'AI 正在閱讀本月數據…（約 10–20 秒）';
+  try {
+    const res = await fetch(GAS_URL + '?action=wt_report&code=' + encodeURIComponent(code) + '&month=' + encodeURIComponent(month));
+    const json = await res.json();
+    if (!json.ok) { msg.textContent = json.error || '產生失敗，請再試一次。'; }
+    else {
+      out.textContent = json.report; out.style.display = 'block';
+      document.getElementById('rCopy').style.display = '';
+      msg.textContent = '已依 ' + json.count + ' 筆紀錄產生。';
+    }
+  } catch (e) { msg.textContent = '連線失敗，請確認網路後再試。'; }
+  btn.disabled = false;
+}
+document.getElementById('rGo').addEventListener('click', loadReport);
+document.getElementById('rCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(document.getElementById('rOut').textContent); document.getElementById('rMsg').textContent = '全文已複製。'; }
+  catch (e) { document.getElementById('rMsg').textContent = '複製失敗，請長按選取文字複製。'; }
+});
 
 async function loadStats(code) {
   const msg = document.getElementById('gateMsg');
