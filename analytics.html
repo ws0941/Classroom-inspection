@@ -26,7 +26,7 @@
   <div class="bg-white rounded-3xl shadow-xl p-8 border border-teal-100">
     <div class="text-xs font-black tracking-[.25em] text-teal-600">HHES TEACHING INSIGHTS</div>
     <h1 class="text-2xl font-black mt-2">教學觀察數據分析中心</h1>
-    <p class="text-sm text-slate-500 font-bold mt-2 leading-relaxed">從五分鐘走察，累積一所學校的教學智慧。<br>請輸入查詢密碼（與巡堂查詢頁相同）。</p>
+    <p class="text-sm text-slate-500 font-bold mt-2 leading-relaxed">從五分鐘走察，累積一所學校的教學智慧。<br>校長請輸入查詢密碼（與巡堂查詢頁相同）；學年段小組請輸入各組密碼，登入後只會看到自己學年段的彙整。</p>
     <input id="code" type="password" inputmode="numeric" autocomplete="current-password"
       class="w-full mt-5 px-4 py-3 rounded-xl border-2 border-teal-200 font-black text-lg tracking-widest focus:outline-none focus:border-teal-500" placeholder="查詢密碼">
     <button id="go" class="w-full mt-3 py-3 rounded-xl bg-teal-600 text-white font-black text-lg active:scale-[.98] transition">進入分析中心</button>
@@ -37,6 +37,7 @@
 
 <!-- 儀表板 -->
 <div id="dash" class="max-w-6xl mx-auto px-4 pb-16" style="display:none">
+  <div id="scopeBanner" class="bg-teal-700 text-white rounded-2xl px-5 py-3 font-black text-sm shadow mb-4" style="display:none"></div>
   <header class="pt-8 pb-2">
     <div class="text-xs font-black tracking-[.25em] text-teal-600">HHES TEACHING INSIGHTS</div>
     <h1 class="text-3xl font-black mt-1">溪海國小教學觀察數據分析中心</h1>
@@ -101,7 +102,7 @@
   </section>
 
   <!-- AI 教學洞察 -->
-  <section class="bg-white rounded-2xl shadow border border-amber-200 p-6 mt-4">
+  <section id="reportSection" class="bg-white rounded-2xl shadow border border-amber-200 p-6 mt-4">
     <h2 class="text-lg font-black">AI 教學洞察・課發會分享稿</h2>
     <p class="text-xs font-bold text-slate-400 mt-1">由 AI 分析師依彙整數據撰寫：只報趨勢、不點名、不排名，C 不作缺失解讀。產生的文字請先過目，再分享到課程發展會議。</p>
     <div class="no-print flex flex-wrap items-end gap-3 mt-3">
@@ -320,6 +321,23 @@ document.getElementById('tPrint').addEventListener('click', () => {
   setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('only-teacher'), 500); }, 50);
 });
 
+function applyGroupScope() {
+  const sc = ALL.scope;
+  const banner = document.getElementById('scopeBanner');
+  banner.textContent = '🏫 ' + sc.name + ' 視野・僅顯示 ' + sc.grades.join('、') + ' 的彙整（去識別化，不含教師姓名）';
+  banner.style.display = 'block';
+  const fg = document.getElementById('fGrade');
+  if (sc.grades.length === 1) {
+    fg.innerHTML = '<option value="' + esc(sc.grades[0]) + '">' + esc(sc.grades[0]) + '</option>';
+    fg.value = sc.grades[0]; fg.disabled = true;
+  } else {
+    fg.innerHTML = '<option value="">全部（' + sc.grades.join('、') + '）</option>' +
+      sc.grades.map(g => '<option value="' + esc(g) + '">' + esc(g) + '</option>').join('');
+  }
+  document.getElementById('teacherSection').style.display = 'none';
+  document.getElementById('reportSection').style.display = 'none';
+}
+
 async function loadReport() {
   const code = sessionStorage.getItem('xihai_analytics_code');
   const month = document.getElementById('rMonth').value;
@@ -355,7 +373,9 @@ async function loadStats(code) {
     sessionStorage.setItem('xihai_analytics_code', code);
     document.getElementById('gate').style.display = 'none';
     document.getElementById('dash').style.display = 'block';
-    fillFilters(); render();
+    fillFilters();
+    if (ALL.scope && ALL.scope.role === 'group') applyGroupScope();
+    render();
   } catch (e) { msg.textContent = '連線失敗，請確認網路後再試。'; }
 }
 
