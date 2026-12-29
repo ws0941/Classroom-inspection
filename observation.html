@@ -6,6 +6,7 @@
 <title>溪海國小 | 智慧觀議課</title>
 <meta name="theme-color" content="#203b32">
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
     body { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
     .field { width: 100%; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; padding: 12px 16px; font-size: 16px; }
@@ -69,6 +70,27 @@
     .dict-block.recording textarea { border-color: #dc2626 !important; box-shadow: 0 0 0 3px rgba(220,38,38,.25); }
     .dict-block.recording .mic-btn { background: #dc2626; border-color: #dc2626; color: #fff; }
     input[type="range"] { width: 100%; accent-color: #b18a50; height: 32px; }
+    /* 觀課回饋卡（比照走察卡家族：墨綠＋燙金；手機直式預覽，下載／寄送時套寬版） */
+    #obsCard { background: #fffdf5; width: 100%; max-width: 430px; margin: 0 auto; border-radius: 24px; box-shadow: 0 14px 36px rgba(32,59,50,.25); overflow: hidden; }
+    #obsCardHead { background: linear-gradient(90deg, #203b32, #2c5245); color: #fff; padding: 20px 24px; }
+    #obsCardHead .kicker { font-size: 11px; font-weight: 900; letter-spacing: .25em; color: #cdb87f; }
+    #obsCardHead .title { font-size: 20px; font-weight: 900; margin-top: 4px; }
+    #obsCardHead .slogan { font-size: 12px; font-weight: 700; opacity: .9; margin-top: 2px; }
+    #obsCardBody { padding: 20px 24px 22px; }
+    .oc-label { font-size: 12px; font-weight: 900; color: #203b32; letter-spacing: .15em; margin: 14px 0 4px; }
+    .oc-label:first-child { margin-top: 0; }
+    .oc-text { font-size: 14px; color: #334155; font-weight: 700; line-height: 1.7; }
+    .oc-meta { font-size: 13.5px; color: #334155; font-weight: 800; line-height: 1.8; }
+    .oc-meta b { color: #203b32; }
+    table.oc-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.oc-table th { background: #203b32; color: #fff; font-weight: 900; padding: 7px 9px; text-align: left; font-size: 12.5px; }
+    table.oc-table td { border-bottom: 1px solid #e7e0cd; padding: 7px 9px; color: #334155; font-weight: 700; line-height: 1.55; vertical-align: top; }
+    .oc-energy { color: #b18a50; letter-spacing: 2px; white-space: nowrap; }
+    .oc-ai { background: #fdf6e0; border: 1px solid #ecd9a0; border-radius: 16px; padding: 12px 16px; margin-top: 6px; }
+    .oc-ai .oc-text { color: #57471a; font-size: 13.5px; }
+    /* 寬版（下載／寄送轉圖時套用，比照走察寬版卡） */
+    #obsCard.wide { width: 860px; max-width: 860px; }
+    #obsCard, #obsCard * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 </style>
 </head>
 <body class="min-h-screen py-0 px-3" style="background:linear-gradient(to bottom,#f7f2e5,#efe8d5)">
@@ -294,9 +316,10 @@
             </div>
             <div>
                 <label class="flabel" for="ai_summary">🤖 議課摘要</label>
-                <textarea id="ai_summary" rows="5" class="field" placeholder="可點下方「產生草稿」，依已記錄的證據先組一份稿，再依議課現場修訂…"></textarea>
-                <button type="button" id="gen_draft" class="w-full py-3 rounded-xl font-black active:scale-[.98] transition mt-2" style="background:#e7dfc8;color:#203b32">✍️ 產生草稿（依已記錄的證據組稿）</button>
-                <p class="text-xs font-bold text-slate-400 mt-1">此為本地模板組稿的草稿；正式的 AI 摘要將於階段二串接，屆時再與此欄整合。</p>
+                <textarea id="ai_summary" rows="5" class="field" placeholder="可點下方「✨ 產生 AI 摘要」，由 AI 依本節紀錄起草，再依議課現場修訂…"></textarea>
+                <button type="button" id="gen_ai" class="w-full py-3.5 rounded-xl text-white font-black shadow active:scale-[.98] transition mt-2" style="background:#203b32">✨ 產生 AI 摘要</button>
+                <button type="button" id="gen_draft" class="w-full py-3 rounded-xl font-black active:scale-[.98] transition mt-2" style="background:#e7dfc8;color:#203b32">✍️ 產生本地草稿（不需網路）</button>
+                <p class="text-xs font-bold text-slate-400 mt-1" id="ai_note">AI 摘要由 Gemini 依本節紀錄起草（約需 10–30 秒）；連不上或離線時會自動改用本地草稿，兩者都是草稿，都可再手改。</p>
             </div>
             <button type="button" id="submit_btn" class="w-full py-4 rounded-2xl text-white text-lg font-black shadow-lg active:scale-[.98] transition" style="background:#203b32">送出觀課紀錄</button>
             <p class="text-center text-xs text-slate-400 font-bold">填寫中會自動存草稿在這台裝置；離線時送出會先排隊，連上網路自動補送</p>
@@ -311,12 +334,25 @@
             <p class="text-sm font-bold text-slate-500 mt-1" id="done_note">已寫入試算表「06_觀課紀錄」</p>
         </div>
         <div id="done_summary" class="rounded-2xl px-4 py-3 mt-4 text-sm font-bold text-slate-600 leading-relaxed" style="background:#f7f2e5"></div>
+        <!-- 觀課回饋卡（階段二）：照片只存證、絕不上卡 -->
+        <div id="obs_card_wrap" class="mt-5" style="display:none">
+            <div id="obsCard">
+                <div id="obsCardHead">
+                    <div class="kicker">HHES LESSON OBSERVATION</div>
+                    <div class="title">溪海國小智慧觀議課・觀課回饋卡</div>
+                    <div class="slogan">看見學習，陪伴成長 — 非評鑑・證據導向・焦點對話</div>
+                </div>
+                <div id="obsCardBody"></div>
+            </div>
+            <button type="button" id="dl_card" class="w-full py-3.5 rounded-xl text-white font-black shadow active:scale-[.98] transition mt-4" style="background:#203b32">⬇ 下載回饋卡</button>
+            <button type="button" id="mail_card" class="w-full py-3.5 rounded-xl font-black active:scale-[.98] transition mt-2" style="background:#b18a50;color:#fff">📧 寄到 Muse 信箱</button>
+        </div>
         <button type="button" id="dl_json" class="w-full py-3.5 rounded-xl text-white font-black shadow active:scale-[.98] transition mt-4" style="background:#b18a50">⬇ 下載 JSON 備份</button>
         <button type="button" id="again_btn" class="w-full py-3.5 rounded-xl font-black active:scale-[.98] transition mt-2" style="background:#fff;border:2px solid #203b32;color:#203b32">再記一節</button>
     </section>
 
     <p class="text-center text-xs text-slate-400 font-bold mt-4">班級／科目／教師名單由試算表「00_設定」分頁維護，配課表由「04_配課表」、週課表由「05_課表」分頁維護；載入不到名單時，所有欄位都可以直接手動填寫。</p>
-    <p class="text-center text-xs text-slate-400 font-bold mt-5">溪海國小智慧觀議課系統 2.0・觀課表單 v5.0.2（階段一）</p>
+    <p class="text-center text-xs text-slate-400 font-bold mt-5">溪海國小智慧觀議課系統 2.0・觀課表單 v5.1（階段二）</p>
 </div>
 
 <script>
@@ -894,8 +930,8 @@ function enqueue(payload) {
     renderQueue();
 }
 
-/* ═══════ 議課摘要・本地組稿（階段一：模板草稿；階段二串 Gemini） ═══════ */
-$('gen_draft').addEventListener('click', () => {
+/* ═══════ 議課摘要・本地組稿（離線／AI 失敗時的後備草稿） ═══════ */
+function genLocalDraft() {
     syncBasic();
     const modesUsed = [...new Set(S.periods.map(p => p.mode).filter(Boolean))];
     const evCount = {};
@@ -919,6 +955,54 @@ $('gen_draft').addEventListener('click', () => {
     S.aiSummary = t;
     saveDraft();
     setStatus('摘要草稿已產生，可直接修改');
+}
+$('gen_draft').addEventListener('click', () => { genLocalDraft(); });
+
+/* ═══════ 議課摘要・AI 產生（階段二 obs_ai：no-cors POST 送出、GET 輪詢取回，比照走察寄卡作法） ═══════ */
+let aiGenerating = false;
+$('gen_ai').addEventListener('click', async () => {
+    if (aiGenerating) return;
+    syncBasic();
+    const btn = $('gen_ai'); const oldText = btn.textContent;
+    const fallback = (why) => {
+        genLocalDraft();
+        $('ai_note').textContent = why + '已改用本地草稿，一樣可以再手改。';
+    };
+    if (!navigator.onLine) { fallback('目前離線，'); return; }
+    aiGenerating = true;
+    btn.disabled = true; btn.textContent = '✨ AI 摘要產生中…（約需 10–30 秒）';
+    setStatus('AI 摘要產生中…');
+    try {
+        const rec = buildPayload();
+        delete rec.action; delete rec.client_id;
+        const photoCount = rec.photos ? rec.photos.length : 0;
+        rec.photos = []; rec.photosCount = photoCount; // 照片只存證，AI 摘要不需要，也不該外送
+        const aiId = 'oa' + Date.now() + Math.floor(Math.random() * 100000);
+        await fetch(GAS_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'obs_ai', ai_id: aiId, record: rec }) });
+        let summary = '';
+        for (let t = 0; t < 20 && !summary; t++) {
+            await new Promise(r => setTimeout(r, 3000));
+            try {
+                const res = await fetch(GAS_URL + '?action=obs_ai_result&id=' + encodeURIComponent(aiId));
+                const j = await res.json();
+                if (j && j.ok && j.summary) summary = j.summary;
+                else if (j && j.status === 'err') break;
+            } catch (e) { /* 繼續等 */ }
+        }
+        if (summary) {
+            $('ai_summary').value = summary;
+            S.aiSummary = summary;
+            saveDraft(); updateSummaries();
+            $('ai_note').textContent = 'AI 摘要已產生（Gemini 依本節紀錄起草），請依議課現場情形修訂後再使用。';
+            setStatus('AI 摘要已產生，可直接修改');
+        } else {
+            fallback('AI 摘要暫時產生失敗，');
+        }
+    } catch (e) {
+        fallback('AI 摘要暫時連不上，');
+    }
+    btn.disabled = false; btn.textContent = oldText;
+    aiGenerating = false;
 });
 
 /* ═══════ 送出 ═══════ */
@@ -1000,10 +1084,97 @@ function showDone(payload, delivered) {
         '👩‍🏫 授課：' + payload.teacher + ' 老師・觀課：' + payload.observer + '<br>' +
         '🔎 觀課焦點：' + (payload.focus || '（未指定）') + '<br>' +
         '🧾 四時段證據共 ' + evN + ' 項・照片 ' + (payload.photos ? payload.photos.length : 0) + ' 張';
+    renderObsCard(payload);
     $('done_view').style.display = '';
     $('done_view').scrollIntoView({ behavior: 'smooth', block: 'center' });
     updateSummaries();
 }
+/* ═══════ 觀課回饋卡（階段二：寬版卡，比照走察卡家族；照片只存證、絕不上卡） ═══════ */
+const escHtml = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function renderObsCard(payload) {
+    const compTxt = (payload.competencies || []).map(code => { const c = COMPETENCIES.find(x => x.code === code); return c ? code + ' ' + c.name : code; }).join('、');
+    const rows = (payload.periods || []).map((p, i) => {
+        const evs = (p.evidence || []).map(e => e.name);
+        const evTxt = evs.length ? evs.slice(0, 5).join('、') + (evs.length > 5 ? ' 等 ' + evs.length + ' 項' : '') : '（未勾選）';
+        const en = Math.max(0, Math.min(5, p.energy || 0));
+        const dots = '●'.repeat(en) + '○'.repeat(5 - en);
+        return '<tr><td style="white-space:nowrap"><b>' + PERIOD_NAMES[i] + '</b><br><span style="color:#64748b">' + escHtml(p.time) + '</span></td>' +
+            '<td>' + escHtml(p.mode || '') + '</td>' +
+            '<td><span class="oc-energy">' + dots + '</span> ' + en + '/5</td>' +
+            '<td>' + escHtml(evTxt) + '</td></tr>';
+    }).join('');
+    const itemLines = txt => txt ? txt.split('、').map(x => '・' + escHtml(x)).join('<br>') : '（未選）';
+    $('obsCardBody').innerHTML =
+        '<div class="oc-meta">' +
+        '📅 ' + escHtml(payload.date) + ' ' + escHtml(payload.period) + '・' + escHtml(payload.cls) + '・' + escHtml(payload.subject) + (payload.unit ? '・' + escHtml(payload.unit) : '') + '<br>' +
+        '👩‍🏫 授課教師：<b>' + escHtml(payload.teacher) + ' 老師</b>・觀課教師：<b>' + escHtml(payload.observer) + '</b></div>' +
+        '<div class="oc-label">學習目標</div>' +
+        '<div class="oc-text">' + escHtml(payload.goal || '（未填）') + '</div>' +
+        (compTxt ? '<div class="oc-label">核心素養</div><div class="oc-text">' + escHtml(compTxt) + '</div>' : '') +
+        ((payload.issues && payload.issues.length) ? '<div class="oc-label">議題融入</div><div class="oc-text">' + escHtml(payload.issues.join('、')) + '</div>' : '') +
+        '<div class="oc-label">觀課焦點</div>' +
+        '<div class="oc-text">' + escHtml(payload.focus || '（未指定）') + '</div>' +
+        '<div class="oc-label">四時段摘要</div>' +
+        '<table class="oc-table"><tr><th>時段</th><th>模式</th><th>能量</th><th>主要證據</th></tr>' + rows + '</table>' +
+        '<div class="oc-label">議課・肯定學習事實</div>' +
+        '<div class="oc-text">' + itemLines(payload.praise) + '</div>' +
+        '<div class="oc-label">議課・引導詢問</div>' +
+        '<div class="oc-text">' + itemLines(payload.inquiry) + '</div>' +
+        '<div class="oc-label">議課摘要</div>' +
+        '<div class="oc-ai"><div class="oc-text">' + (payload.aiSummary ? escHtml(payload.aiSummary).replace(/\n/g, '<br>') : '（尚未產生議課摘要）') + '</div></div>' +
+        '<div style="margin-top:14px;font-size:11px;color:#94a3b8;font-weight:700">觀課代碼 ' + escHtml(payload.code) + '・溪海國小智慧觀議課系統 2.0・非評鑑、證據導向</div>';
+    $('obs_card_wrap').style.display = '';
+}
+async function captureObsCard() {
+    if (typeof html2canvas === 'undefined') return null;
+    const card = $('obsCard');
+    card.classList.add('wide');
+    await new Promise(r => setTimeout(r, 80));
+    try {
+        const canvas = await html2canvas(card, { scale: 2, backgroundColor: '#fffdf5', useCORS: true, logging: false });
+        card.classList.remove('wide');
+        return canvas;
+    } catch (e) { card.classList.remove('wide'); return null; }
+}
+$('dl_card').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    if (typeof html2canvas === 'undefined') { showMsg('圖檔元件未載入，請稍後再試。'); return; }
+    const oldText = btn.textContent; btn.disabled = true; btn.textContent = '產生圖檔中…';
+    const canvas = await captureObsCard();
+    if (canvas && lastPayload) {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = '觀課回饋卡-' + (lastPayload.teacher || '老師') + '-' + (lastPayload.date || '') + '.png';
+        a.click();
+    } else showMsg('圖檔產生失敗，請再試一次。');
+    btn.disabled = false; btn.textContent = oldText;
+});
+$('mail_card').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    if (typeof html2canvas === 'undefined') { showMsg('圖檔元件未載入，請改用「下載回饋卡」後再手動寄出。'); return; }
+    if (!lastPayload) return;
+    const oldText = btn.textContent; btn.disabled = true; btn.textContent = '產生圖檔中…';
+    const canvas = await captureObsCard();
+    if (!canvas) { btn.disabled = false; btn.textContent = oldText; showMsg('圖檔產生失敗，請改用下載。'); return; }
+    const image = canvas.toDataURL('image/png');
+    btn.textContent = '寄送中…';
+    const mailId = 'om' + Date.now() + Math.floor(Math.random() * 100000);
+    try {
+        await fetch(GAS_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'obs_send_card', mail_id: mailId, image, code: lastPayload.code, cls: lastPayload.cls, subject: lastPayload.subject, unit: lastPayload.unit, teacher: lastPayload.teacher, observer: lastPayload.observer, date: lastPayload.date, period: lastPayload.period }) });
+        let done = false;
+        for (let t = 0; t < 12 && !done; t++) {
+            await new Promise(r => setTimeout(r, 3000));
+            try {
+                const res = await fetch(GAS_URL + '?action=obs_mail_status&id=' + encodeURIComponent(mailId));
+                const j = await res.json();
+                if (j && j.status === 'ok') { btn.textContent = '✅ 已寄到 Muse 信箱'; done = true; }
+                else if (j && j.status === 'err') { btn.textContent = '⚠️ 寄送失敗，請改用下載'; done = true; }
+            } catch (err) { /* 繼續等 */ }
+        }
+        if (!done) btn.textContent = '已送出，請稍後到信箱確認';
+    } catch (err) { btn.textContent = '⚠️ 寄送失敗，請改用下載'; }
+    setTimeout(() => { btn.disabled = false; btn.textContent = oldText; }, 4000);
+});
 $('dl_json').addEventListener('click', () => {
     if (!lastPayload) return;
     const blob = new Blob([JSON.stringify(lastPayload, null, 2)], { type: 'application/json' });
@@ -1020,6 +1191,7 @@ $('again_btn').addEventListener('click', () => {
     stopClass(); classStarted = false; segRemain = 0; activePeriod = 0;
     try { localStorage.removeItem(LS_DRAFT); } catch (e) {}
     $('done_view').style.display = 'none';
+    $('obs_card_wrap').style.display = 'none';
     $('issue_wrap').style.display = 'none';
     $('issue_toggle').textContent = '展開 ▾';
     $('import-note').style.display = 'none';
