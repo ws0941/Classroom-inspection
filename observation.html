@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>溪海國小 | 智慧觀議課</title>
+<meta name="theme-color" content="#203b32">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    body { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+    .field { width: 100%; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; padding: 12px 16px; font-size: 16px; }
+    .field:focus { outline: none; border-color: #203b32; box-shadow: 0 0 0 3px rgba(32,59,50,.22); }
+    .field.err { border-color: #f43f5e; box-shadow: 0 0 0 3px rgba(244,63,94,.18); }
+    .flabel { display: block; font-size: 15px; font-weight: 700; color: #475569; margin-bottom: 6px; }
+    /* 選項晶片（焦點／肯定／詢問）：大顆好按 */
+    .chip input { display: none; }
+    .chip span { display: inline-flex; align-items: center; min-height: 48px; padding: 10px 16px; border-radius: 9999px; border: 1.5px solid #b9c8bf;
+        background: #ffffff; color: #203b32; font-size: 15px; font-weight: 700; cursor: pointer; transition: all .15s; user-select: none; line-height: 1.35; }
+    .chip input:checked + span { background: #203b32; border-color: #203b32; color: #ffffff; box-shadow: 0 2px 8px rgba(32,59,50,.35); }
+    .chip span:active { transform: scale(.96); }
+    /* 四學模式晶片 */
+    .mchip input { display: none; }
+    .mchip span { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: 14px; border: 1.5px solid #b9c8bf;
+        background: #ffffff; color: #203b32; font-size: 17px; font-weight: 900; cursor: pointer; transition: all .15s; user-select: none; }
+    .mchip input:checked + span { background: #203b32; border-color: #203b32; color: #fff; box-shadow: 0 2px 8px rgba(32,59,50,.35); }
+    .mchip span:active { transform: scale(.96); }
+    /* 證據晶片：≥44px 高、字級 ≥14px、三層分列可橫滑 */
+    .evrow { display: flex; gap: 8px; overflow-x: auto; flex-wrap: nowrap; padding: 4px 2px 8px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .evrow::-webkit-scrollbar { display: none; }
+    .evchip { flex: none; }
+    .evchip input { display: none; }
+    .evchip span { display: inline-flex; align-items: center; min-height: 44px; padding: 9px 15px; border-radius: 9999px; border: 1.5px solid #b9c8bf;
+        background: #ffffff; color: #203b32; font-size: 14.5px; font-weight: 700; cursor: pointer; transition: all .12s; user-select: none; white-space: nowrap; line-height: 1.3; }
+    .evchip input:checked + span { background: #203b32; border-color: #203b32; color: #ffffff; box-shadow: 0 2px 6px rgba(32,59,50,.3); }
+    .evchip.hl input:checked + span { background: #b45309; border-color: #b45309; }
+    .evchip.sk input:checked + span { background: #0369a1; border-color: #0369a1; }
+    .evchip span:active { transform: scale(.95); }
+    /* 行為計數：超大＋鈕 ≥56px、即時回饋 */
+    .counter-row { display: flex; align-items: center; gap: 8px; }
+    .c-label { width: 44px; flex: none; font-size: 16px; font-weight: 900; color: #334155; }
+    .c-num { min-width: 54px; text-align: center; font-size: 30px; font-weight: 900; color: #203b32; font-variant-numeric: tabular-nums; }
+    .c-minus { width: 46px; height: 56px; flex: none; border-radius: 14px; border: 1.5px solid #cbd5e1; background: #f1f5f9; color: #64748b; font-size: 22px; font-weight: 900; }
+    .c-minus:active { transform: scale(.93); background: #e2e8f0; }
+    .c-plus { flex: 1; height: 56px; border-radius: 14px; border: none; background: #203b32; color: #fff; font-size: 28px; font-weight: 900; box-shadow: 0 3px 8px rgba(32,59,50,.3); transition: transform .08s, background .08s; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .c-plus:active, .c-plus.flash { transform: scale(.96); background: #b18a50; }
+    /* 學習能量：五顆大圓點 ≥40px */
+    .edot { width: 46px; height: 46px; border-radius: 9999px; border: 2px solid #b9c8bf; background: #fff; color: #64748b; font-size: 17px; font-weight: 900; transition: all .12s; }
+    .edot.on { background: #b18a50; border-color: #b18a50; color: #fff; box-shadow: 0 2px 8px rgba(177,138,80,.45); }
+    .edot:active { transform: scale(.92); }
+    /* 時段卡與目前時段高亮 */
+    .pcard { border: 2px solid #e7e0cd; border-radius: 20px; padding: 16px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+    .pcard.active { border-color: #b18a50; box-shadow: 0 6px 22px rgba(177,138,80,.28); }
+    .ptab { flex: 1; min-height: 48px; border-radius: 12px; border: 1.5px solid #b9c8bf; background: #fff; color: #203b32; font-size: 14px; font-weight: 900; line-height: 1.25; }
+    .ptab small { display: block; font-size: 11px; font-weight: 700; opacity: .7; }
+    .ptab.on { background: #203b32; border-color: #203b32; color: #fff; }
+    .ptab.done { background: #eef4ee; }
+    /* 段落摺疊 */
+    .sec-head { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; padding: 14px 18px; min-height: 60px; }
+    .sec-body { display: none; }
+    .sec.open .sec-body { display: block; }
+    .sec .chev { transition: transform .2s; }
+    .sec.open .chev { transform: rotate(180deg); }
+    .step-pill { flex: 1; text-align: center; padding: 7px 2px; border-radius: 9999px; font-size: 13.5px; font-weight: 900; background: #e8e2d0; color: #6b6350; cursor: pointer; }
+    .step-pill.on { background: #203b32; color: #fff; }
+    .step-pill.done { background: #b18a50; color: #fff; }
+    /* 語音速記 */
+    .mic-btn { width: 100%; height: 54px; border-radius: 14px; border: 1.5px solid #203b32; background: #fff; color: #203b32; font-size: 16px; font-weight: 900; margin-top: 8px; }
+    .mic-btn:active { transform: scale(.98); }
+    .dict-block.recording textarea { border-color: #dc2626 !important; box-shadow: 0 0 0 3px rgba(220,38,38,.25); }
+    .dict-block.recording .mic-btn { background: #dc2626; border-color: #dc2626; color: #fff; }
+    input[type="range"] { width: 100%; accent-color: #b18a50; height: 32px; }
+</style>
+</head>
+<body class="min-h-screen py-0 px-3" style="background:linear-gradient(to bottom,#f7f2e5,#efe8d5)">
+
+<!-- 頂部進度列（sticky）：三段進度＋狀態小圓點，不彈窗、不擋畫面 -->
+<div class="sticky top-0 z-40 -mx-3 px-3 pt-2 pb-2" style="background:rgba(247,242,229,.96);backdrop-filter:blur(4px)">
+    <div class="max-w-xl mx-auto">
+        <div class="flex gap-2">
+            <div class="step-pill on" id="step1" data-goto="1">1 說課</div>
+            <div class="step-pill" id="step2" data-goto="2">2 觀課</div>
+            <div class="step-pill" id="step3" data-goto="3">3 議課</div>
+        </div>
+        <div class="flex items-center gap-2 mt-1.5 px-1">
+            <span id="net-dot" style="width:9px;height:9px;border-radius:9999px;background:#16a34a;display:inline-block"></span>
+            <span id="status-text" class="text-xs font-bold text-slate-500">準備中</span>
+            <span id="queue-badge" class="text-xs font-black text-amber-700" style="display:none"></span>
+            <span id="import-note" class="text-xs font-black text-sky-700" style="display:none"></span>
+        </div>
+    </div>
+</div>
+
+<div class="max-w-xl mx-auto pb-8">
+
+    <!-- 標題 -->
+    <div class="text-center mb-4 mt-2">
+        <div class="text-4xl mb-1">🌱</div>
+        <h1 class="text-3xl font-black text-slate-800">溪海國小<span style="color:#203b32">智慧觀議課</span></h1>
+        <p class="font-bold mt-1 tracking-wide" style="color:rgba(32,59,50,.65)">非評鑑・證據導向・焦點對話 — 看見學習，陪伴成長</p>
+        <span class="inline-block mt-2 px-3 py-1 rounded-full text-xs font-black tracking-wide" style="background:#e7dfc8;color:#203b32">觀課 2.0：紀錄存入學校試算表・與走察系統相連結</span>
+    </div>
+
+    <div id="msg-bar" class="rounded-2xl px-4 py-3 mb-4 text-sm font-black" style="display:none;background:#fef2f2;border:1.5px solid #fda4af;color:#9f1239"></div>
+
+    <!-- ═══ 一、說課 ═══ -->
+    <section class="sec open bg-white rounded-3xl shadow-lg mb-4" id="sec1">
+        <button type="button" class="sec-head" data-sec="1">
+            <span class="flex-none flex items-center justify-center rounded-full text-white font-black" style="width:34px;height:34px;background:#203b32">1</span>
+            <span class="flex-1">
+                <span class="block text-lg font-black text-slate-800">說課・對焦</span>
+                <span class="block text-xs font-bold text-slate-400" id="sum1">尚未開始</span>
+            </span>
+            <span class="chev text-slate-400 font-black">▾</span>
+        </button>
+        <div class="sec-body px-5 pb-6 space-y-4">
+            <div>
+                <label class="flabel" for="observer">觀課教師 <span class="text-rose-500">*</span></label>
+                <input type="text" id="observer" class="field" placeholder="請輸入您的姓名">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="flabel" for="date_observe">日期</label>
+                    <input type="date" id="date_observe" class="field">
+                </div>
+                <div>
+                    <label class="flabel" for="period">節次</label>
+                    <select id="period" class="field">
+                        <option>晨光時間</option><option>第一節</option><option>第二節</option><option>第三節</option>
+                        <option>第四節</option><option>午休</option><option>第五節</option><option>第六節</option><option>第七節</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="flabel" for="grade_class">班級 <span class="text-rose-500">*</span></label>
+                    <select id="grade_class" class="field"></select>
+                    <input type="text" id="grade_class_other" class="field mt-2" style="display:none" placeholder="請輸入班級">
+                </div>
+                <div>
+                    <label class="flabel" for="subject">科目 <span class="text-rose-500">*</span></label>
+                    <select id="subject" class="field"></select>
+                    <input type="text" id="subject_other" class="field mt-2" style="display:none" placeholder="請輸入科目">
+                </div>
+            </div>
+            <div>
+                <label class="flabel" for="teacher_name">授課教師 <span class="text-rose-500">*</span></label>
+                <input type="text" id="teacher_name" class="field" list="teacher_list" placeholder="輸入姓名（名單外可直接打字）">
+                <datalist id="teacher_list"></datalist>
+                <p id="tt_hint" class="text-xs font-bold mt-1.5" style="display:none;color:#203b32"></p>
+            </div>
+            <div>
+                <label class="flabel" for="unit">單元</label>
+                <input type="text" id="unit" class="field" placeholder="例如：第三單元・分數的加減">
+            </div>
+            <div>
+                <label class="flabel" for="goal">學習目標</label>
+                <textarea id="goal" rows="2" class="field" placeholder="填本節學習目標（學習表現），或以知識／技能／態度敘寫"></textarea>
+            </div>
+            <div>
+                <label class="flabel">本節對應核心素養（可複選）</label>
+                <div class="flex flex-wrap gap-2" id="comp_box"></div>
+            </div>
+            <div>
+                <div class="flex items-center justify-between">
+                    <label class="flabel" style="margin-bottom:0">議題融入（選填）</label>
+                    <button type="button" id="issue_toggle" class="px-3 py-1.5 rounded-lg text-xs font-black active:scale-95 transition" style="background:#e7dfc8;color:#203b32">展開 ▾</button>
+                </div>
+                <div id="issue_wrap" style="display:none" class="mt-2">
+                    <div class="flex flex-wrap gap-2" id="issue_box"></div>
+                </div>
+            </div>
+            <div>
+                <label class="flabel">指定觀察焦點（可複選）</label>
+                <div class="flex flex-wrap gap-2" id="focus_box"></div>
+                <input type="text" id="focus_other" class="field mt-2" placeholder="其他焦點（自填）">
+            </div>
+            <div>
+                <label class="flabel" for="consensus">觀課前共識</label>
+                <textarea id="consensus" rows="2" class="field" placeholder="約定焦點、紀錄方式、議課時間…"></textarea>
+            </div>
+            <div class="flex items-center justify-between rounded-2xl px-4 py-3" style="background:#f7f2e5">
+                <span class="text-sm font-black text-slate-500">觀課代碼</span>
+                <span class="text-base font-black" style="color:#203b32" id="obs_code">—</span>
+            </div>
+            <div class="rounded-2xl px-4 py-3" style="background:#f8fafc;border:1px dashed #cbd5e1">
+                <label class="flabel" for="import_file">匯入 V4.0 舊紀錄（JSON 備份檔）</label>
+                <input type="file" id="import_file" accept=".json,application/json" class="text-sm font-bold text-slate-500">
+                <p class="text-xs font-bold text-slate-400 mt-1">舊紀錄會帶入本表單，檢查後即可送進「06_觀課紀錄」；對映不到的內容會保留在下載的 JSON 備份裡，不會遺失。</p>
+            </div>
+            <button type="button" id="to-sec2" class="w-full py-4 rounded-2xl text-white text-lg font-black shadow-lg active:scale-[.98] transition" style="background:#203b32">完成說課・進入觀課 →</button>
+        </div>
+    </section>
+
+    <!-- ═══ 二、觀課 ═══ -->
+    <section class="sec bg-white rounded-3xl shadow-lg mb-4" id="sec2">
+        <button type="button" class="sec-head" data-sec="2">
+            <span class="flex-none flex items-center justify-center rounded-full text-white font-black" style="width:34px;height:34px;background:#203b32">2</span>
+            <span class="flex-1">
+                <span class="block text-lg font-black text-slate-800">觀課・實時紀錄</span>
+                <span class="block text-xs font-bold text-slate-400" id="sum2">尚未開始</span>
+            </span>
+            <span class="chev text-slate-400 font-black">▾</span>
+        </button>
+        <div class="sec-body px-5 pb-6">
+            <!-- 上課模式 -->
+            <div class="rounded-2xl px-4 py-3 mb-3" style="background:#203b32">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                        <div class="text-xs font-bold" style="color:#cdb87f">上課模式・計時</div>
+                        <div id="class-clock" class="text-3xl font-black text-white tabular-nums leading-tight">--:--</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-bold" style="color:#cdb87f">每段
+                            <select id="seg_len" class="rounded-lg px-2 py-2 text-sm font-black text-slate-800">
+                                <option value="8">8 分鐘</option>
+                                <option value="10" selected>10 分鐘</option>
+                                <option value="12">12 分鐘</option>
+                            </select>
+                        </label>
+                        <button type="button" id="class-toggle" class="px-4 py-3 rounded-xl font-black text-sm shadow active:scale-95 transition" style="background:#b18a50;color:#fff">▶ 開始上課</button>
+                        <button type="button" id="class-reset" class="px-3 py-3 rounded-xl font-black text-sm active:scale-95 transition" style="background:rgba(255,255,255,.14);color:#fff">重設</button>
+                    </div>
+                </div>
+                <p class="text-xs font-bold mt-1" style="color:rgba(255,255,255,.65)">計時會依每段分鐘數自動推進四個時段；目前時段會自動高亮，眼睛看課堂、餘光看手機即可。</p>
+            </div>
+
+            <!-- 時段頁籤（sticky 固定） -->
+            <div class="flex gap-2 py-2 -mx-1 px-1" id="ptabs" style="position:sticky;top:86px;z-index:30;background:rgba(255,255,255,.95)"></div>
+
+            <!-- 四時段卡 -->
+            <div id="periods" class="space-y-4 mt-1"></div>
+
+            <!-- 語音速記三欄（觀課段永遠可見） -->
+            <div class="mt-6">
+                <h3 class="text-base font-black" style="color:#203b32">🎙️ 語音速記（智慧語意分類）</h3>
+                <p class="text-xs text-slate-500 font-bold mt-1">點麥克風直接說，文字會自動進到該欄；也可以直接打字。（語音辨識需連上網路）</p>
+                <div class="space-y-4 mt-3">
+                    <div class="dict-block" id="dictblock-fact">
+                        <label class="flabel" for="dict-fact">📋 教學事實紀錄</label>
+                        <textarea id="dict-fact" rows="2" class="field" placeholder="課堂上實際發生的事實…"></textarea>
+                        <button type="button" class="mic-btn" data-dict="fact">🎙️ 語音輸入</button>
+                    </div>
+                    <div class="dict-block" id="dictblock-quote">
+                        <label class="flabel" for="dict-quote">💬 關鍵語句摘錄</label>
+                        <textarea id="dict-quote" rows="2" class="field" placeholder="教師關鍵提問或學生的精彩回答…"></textarea>
+                        <button type="button" class="mic-btn" data-dict="quote">🎙️ 語音輸入</button>
+                    </div>
+                    <div class="dict-block" id="dictblock-highlight">
+                        <label class="flabel" for="dict-highlight">✨ 學生學習亮點</label>
+                        <textarea id="dict-highlight" rows="2" class="field" placeholder="值得被看見的學習時刻…"></textarea>
+                        <button type="button" class="mic-btn" data-dict="highlight">🎙️ 語音輸入</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 現場影像證據 -->
+            <div class="mt-6">
+                <h3 class="text-base font-black" style="color:#203b32">📷 現場影像證據（選填）</h3>
+                <p class="text-xs text-slate-500 font-bold mt-1">最多 3 張，會存入校長自己的雲端資料夾作為觀課存證；照片不放上回饋卡。</p>
+                <input type="file" id="photo_cam" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;overflow:hidden">
+                <input type="file" id="photo_lib" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px;overflow:hidden">
+                <div class="grid grid-cols-2 gap-2 mt-2">
+                    <label for="photo_cam" id="photo_cam_label" class="py-3 rounded-xl text-white text-center font-black active:scale-[.98] transition cursor-pointer" style="background:#203b32">📷 開相機拍照</label>
+                    <label for="photo_lib" id="photo_lib_label" class="py-3 rounded-xl text-center font-black active:scale-[.98] transition cursor-pointer" style="background:#fff;border:2px solid #203b32;color:#203b32">🖼️ 從相簿選</label>
+                </div>
+                <p id="photo_count" class="text-xs font-bold text-slate-400 mt-1"></p>
+                <div id="photo_grid" class="grid grid-cols-3 gap-2"></div>
+            </div>
+
+            <button type="button" id="to-sec3" class="w-full py-4 rounded-2xl text-white text-lg font-black shadow-lg active:scale-[.98] transition mt-6" style="background:#203b32">結束觀課・進入議課 →</button>
+        </div>
+    </section>
+
+    <!-- ═══ 三、議課 ═══ -->
+    <section class="sec bg-white rounded-3xl shadow-lg mb-4" id="sec3">
+        <button type="button" class="sec-head" data-sec="3">
+            <span class="flex-none flex items-center justify-center rounded-full text-white font-black" style="width:34px;height:34px;background:#203b32">3</span>
+            <span class="flex-1">
+                <span class="block text-lg font-black text-slate-800">議課・回饋對話</span>
+                <span class="block text-xs font-bold text-slate-400" id="sum3">計時結束或點開後展開</span>
+            </span>
+            <span class="chev text-slate-400 font-black">▾</span>
+        </button>
+        <div class="sec-body px-5 pb-6 space-y-4">
+            <div>
+                <label class="flabel">✅ 肯定學習事實（Praise — 基於客觀證據，可複選）</label>
+                <div class="flex flex-wrap gap-2" id="praise_box"></div>
+                <input type="text" id="praise_other" class="field mt-2" placeholder="其他肯定（自填）">
+            </div>
+            <div>
+                <label class="flabel">💡 專業引導詢問（Inquiry — 激發教學省思，可複選）</label>
+                <div class="flex flex-wrap gap-2" id="inquiry_box"></div>
+                <input type="text" id="inquiry_other" class="field mt-2" placeholder="其他詢問（自填）">
+            </div>
+            <div>
+                <label class="flabel" for="ai_summary">🤖 議課摘要</label>
+                <textarea id="ai_summary" rows="5" class="field" placeholder="可點下方「產生草稿」，依已記錄的證據先組一份稿，再依議課現場修訂…"></textarea>
+                <button type="button" id="gen_draft" class="w-full py-3 rounded-xl font-black active:scale-[.98] transition mt-2" style="background:#e7dfc8;color:#203b32">✍️ 產生草稿（依已記錄的證據組稿）</button>
+                <p class="text-xs font-bold text-slate-400 mt-1">此為本地模板組稿的草稿；正式的 AI 摘要將於階段二串接，屆時再與此欄整合。</p>
+            </div>
+            <button type="button" id="submit_btn" class="w-full py-4 rounded-2xl text-white text-lg font-black shadow-lg active:scale-[.98] transition" style="background:#203b32">送出觀課紀錄</button>
+            <p class="text-center text-xs text-slate-400 font-bold">填寫中會自動存草稿在這台裝置；離線時送出會先排隊，連上網路自動補送</p>
+        </div>
+    </section>
+
+    <!-- 成功畫面 -->
+    <section id="done_view" class="bg-white rounded-3xl shadow-lg p-6 mb-4" style="display:none">
+        <div class="text-center">
+            <div class="text-4xl mb-1">🌱</div>
+            <h2 class="text-2xl font-black" style="color:#203b32" id="done_title">紀錄已送出</h2>
+            <p class="text-sm font-bold text-slate-500 mt-1" id="done_note">已寫入試算表「06_觀課紀錄」</p>
+        </div>
+        <div id="done_summary" class="rounded-2xl px-4 py-3 mt-4 text-sm font-bold text-slate-600 leading-relaxed" style="background:#f7f2e5"></div>
+        <button type="button" id="dl_json" class="w-full py-3.5 rounded-xl text-white font-black shadow active:scale-[.98] transition mt-4" style="background:#b18a50">⬇ 下載 JSON 備份</button>
+        <button type="button" id="again_btn" class="w-full py-3.5 rounded-xl font-black active:scale-[.98] transition mt-2" style="background:#fff;border:2px solid #203b32;color:#203b32">再記一節</button>
+    </section>
+
+    <p class="text-center text-xs text-slate-400 font-bold mt-4">班級／科目／教師名單由試算表「00_設定」分頁維護，配課表由「04_配課表」、週課表由「05_課表」分頁維護；載入不到名單時，所有欄位都可以直接手動填寫。</p>
+    <p class="text-center text-xs text-slate-400 font-bold mt-5">溪海國小智慧觀議課系統 2.0・觀課表單 v5.0（階段一）</p>
+</div>
+
+<script>
+/* ═══════ V4.0 觀察模型（原樣沿用，不自創） ═══════ */
+const FOCUS_OPTIONS = ['四學模式的轉換時機與效果', '學生數位平台產出證據的深度', '小組合作中互助行為的品質', '學生自主學習時間之專注度', '學生展現高層次思考的頻率',
+    '情境脈絡與生活連結的設計', '學習策略引導與後設認知', '差異化教學與個別扶助', '多元評量與即時回饋', '議題融入的適切性'];
+const FOCUS_DEFAULT = ['四學模式的轉換時機與效果', '學生數位平台產出證據的深度'];
+const PRAISE_OPTIONS = ['數位平台 (Kahoot/Padlet) 產出豐富', '小組互助機制成熟且能主動協助', '教學模式轉換流暢，有效運用時間', '學生展現學習遷移，連結生活經驗',
+    '情境貼近生活，學生自然投入', '學習目標清楚，素養證據具體可見'];
+const INQUIRY_OPTIONS = ['若能增加待答時間，思考會如何轉化？', '如何平衡數位載具競賽性與概念深度？', '觀察到能量下降，可能有何改善空間？', '對於個別落後學生的鷹架引導成效？',
+    '學生展現的素養證據，與說課目標是否一致？', '哪個環節若更貼近生活情境，學習遷移會更強？'];
+/* 108 課綱核心素養（說課段選定，存代碼） */
+const COMPETENCIES = [
+    { code: 'A1', name: '身心素質與自我精進' }, { code: 'A2', name: '系統思考與解決問題' }, { code: 'A3', name: '規劃執行與創新應變' },
+    { code: 'B1', name: '符號運用與溝通表達' }, { code: 'B2', name: '科技資訊與媒體素養' }, { code: 'B3', name: '藝術涵養與美感素養' },
+    { code: 'C1', name: '道德實踐與公民意識' }, { code: 'C2', name: '人際關係與團隊合作' }, { code: 'C3', name: '多元文化與國際理解' }
+];
+/* 議題融入（19 項，選填） */
+const ISSUES = ['性別平等', '人權', '環境', '海洋', '品德', '生命', '法治', '科技', '資訊', '能源', '安全', '防災', '家庭教育', '生涯規劃', '多元文化', '原住民族教育', '國際教育', '閱讀素養', '戶外教育'];
+/* 學習證據 → 核心素養標籤（只進資料，畫面不變；學習單／其他不標，屬綜合） */
+const EV_TAG = { '主動發言': 'B1', '同儕討論': 'C2', '數位操作': 'B2', '提出問題': 'A2', '分析比較': 'A2', '提出證據': 'A2', '解決問題': 'A2', '創意表現': 'A3', '動作示範': 'A1', '合作展演': 'C2', '律動表現': 'B3', '數位產出': 'B2', '學生作品': 'A3', '口語發表': 'B1' };
+const MODES = ['自學', '導學', '共學', '互學'];
+const COUNTERS = [
+    { key: 'speak', label: '發言' }, { key: 'ask', label: '提問' },
+    { key: 'help', label: '互助' }, { key: 'show', label: '發表' }
+];
+const EVIDENCE_TIERS = [
+    { name: '一般', cls: '', items: ['主動發言', '同儕討論', '數位操作', '提出問題', '學習單', '數位產出', '學生作品', '口語發表', '其他'] },
+    { name: '高層次思考 ★', cls: 'hl', items: ['分析比較', '提出證據', '解決問題', '創意表現'] },
+    { name: '技能實作 ♪', cls: 'sk', items: ['動作示範', '合作展演', '律動表現'] }
+];
+const PERIOD_NAMES = ['時段一', '時段二', '時段三', '時段四'];
+
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyirJT1fR_XUZUrHw3adIFxx47G9gRRGeTwQniOYiXw_VtZxfBxyPRe9kIQZN7-fBD8dQ/exec';
+const DEFAULTS = {
+    classes: ['一年甲班','一年乙班','二年甲班','二年乙班','三年甲班','三年乙班','四年甲班','四年乙班','五年甲班','五年乙班','六年甲班','六年乙班','幼兒園・小班','幼兒園・中班','幼兒園・大班','其他'],
+    subjects: ['國語','數學','英語','自然','社會','生活','健康與體育','藝術','綜合活動','資訊','本土語言','閱讀','其他'],
+    teachers: [], peike: {}, peikeRows: [], timetable: {}, timeRows: []
+};
+const LS_CONF = 'hhobs_config_cache_v1', LS_DRAFT = 'hhobs_draft_v1', LS_OBS = 'hhobs_observer', LS_QUEUE = 'hhobs_queue_v1';
+const $ = id => document.getElementById(id);
+const loadJSON = (k, fb) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fb; } catch { return fb; } };
+let settings = Object.assign({}, DEFAULTS, loadJSON(LS_CONF, {}));
+const vibrate = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+
+/* ═══════ 表單狀態 ═══════ */
+function genCode() {
+    const d = new Date();
+    const ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let r = ''; for (let i = 0; i < 3; i++) r += chars.charAt(Math.floor(Math.random() * chars.length));
+    return 'OBS-' + ymd + '-' + r;
+}
+function freshPeriod() { return { modes: [], counts: { speak: 0, ask: 0, help: 0, show: 0 }, evidence: [], evOther: '', energy: 3, completion: 0 }; }
+function freshState() {
+    return {
+        code: genCode(), observer: '', date: new Date().toLocaleDateString('sv-SE'), period: '第一節',
+        cls: '', clsOther: '', subject: '', subjectOther: '', teacher: '', unit: '', goal: '',
+        competencies: [], issues: [],
+        focus: FOCUS_DEFAULT.slice(), focusOther: '', consensus: '',
+        periods: [freshPeriod(), freshPeriod(), freshPeriod(), freshPeriod()],
+        dict: { fact: '', quote: '', highlight: '' },
+        praise: [], praiseOther: '', inquiry: [], inquiryOther: '', aiSummary: ''
+    };
+}
+let S = freshState();
+let photosArr = [];
+let importedRaw = null;
+let activePeriod = 0;
+
+/* ═══════ 段落摺疊與進度 ═══════ */
+let openSec = 1;
+const doneSecs = { 1: false, 2: false, 3: false };
+function openSection(n, scroll) {
+    openSec = n;
+    [1, 2, 3].forEach(i => {
+        $('sec' + i).classList.toggle('open', i === n);
+        const pill = $('step' + i);
+        pill.classList.toggle('on', i === n);
+        pill.classList.toggle('done', i !== n && doneSecs[i]);
+    });
+    updateSummaries();
+    if (scroll) setTimeout(() => $('sec' + n).scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+}
+document.querySelectorAll('.sec-head').forEach(h => h.addEventListener('click', () => {
+    const n = +h.dataset.sec;
+    openSection(n === openSec ? n : n, false);
+}));
+document.querySelectorAll('.step-pill').forEach(p => p.addEventListener('click', () => openSection(+p.dataset.goto, true)));
+$('to-sec2').addEventListener('click', () => { doneSecs[1] = true; openSection(2, true); });
+$('to-sec3').addEventListener('click', () => { doneSecs[2] = true; stopClass(); openSection(3, true); });
+
+function clsVal() { return S.cls === '其他' ? S.clsOther.trim() : S.cls; }
+function subjVal() { return S.subject === '其他' ? S.subjectOther.trim() : S.subject; }
+function updateSummaries() {
+    $('sum1').textContent = (S.date || '') + ' ' + (S.period || '') + '・' + (clsVal() || '未選班級') + '・' + (subjVal() || '未選科目') + (S.teacher ? '・' + S.teacher + ' 老師' : '');
+    let evN = 0, cntN = 0;
+    S.periods.forEach(p => { evN += p.evidence.length; COUNTERS.forEach(c => cntN += p.counts[c.key]); });
+    $('sum2').textContent = '證據共 ' + evN + ' 項・行為計數共 ' + cntN + ' 次・照片 ' + photosArr.length + ' 張';
+    const pr = S.praise.length + (S.praiseOther.trim() ? 1 : 0), iq = S.inquiry.length + (S.inquiryOther.trim() ? 1 : 0);
+    $('sum3').textContent = '肯定 ' + pr + ' 項・詢問 ' + iq + ' 項' + (S.aiSummary.trim() ? '・摘要已填' : '');
+    [1, 2, 3].forEach(i => { const pill = $('step' + i); pill.classList.toggle('done', i !== openSec && doneSecs[i]); });
+}
+
+/* ═══════ 名單與連動（比照走察 v3：配課帶入＋課表帶入＋手改保護） ═══════ */
+function fillSelect(sel, items) { sel.innerHTML = items.map(x => `<option>${x}</option>`).join(''); }
+function toggleOther(base) {
+    const sel = $(base), other = $(base + '_other');
+    const isOther = sel.value === '其他';
+    other.style.display = isOther ? '' : 'none';
+}
+let lastAutoTeacher = '';
+function peikeSubjectsFor(cls) {
+    const list = (settings.peike || {})[cls];
+    return (list && list.length) ? list.map(x => x.subject) : null;
+}
+let lastRefreshCls = '';
+function refreshSubjects() {
+    const cls = $('grade_class').value;
+    const clsChanged = lastRefreshCls !== '' && cls !== lastRefreshCls;
+    lastRefreshCls = cls;
+    const prev = $('subject').value;
+    const pk = (cls && cls !== '其他') ? peikeSubjectsFor(cls) : null;
+    const items = pk ? pk.slice() : settings.subjects.slice();
+    if (!items.includes('其他')) items.push('其他');
+    fillSelect($('subject'), items);
+    if (items.includes(prev)) $('subject').value = prev;
+    toggleOther('subject');
+    autofillTeacher(clsChanged);
+}
+function autofillTeacher(force) {
+    const cls = $('grade_class').value, subj = $('subject').value;
+    const hit = ((settings.peike || {})[cls] || []).find(x => x.subject === subj);
+    if (!hit || !hit.teacher) return;
+    const cur = $('teacher_name').value.trim();
+    if (force || cur === '' || cur === lastAutoTeacher) { $('teacher_name').value = hit.teacher; lastAutoTeacher = hit.teacher; syncBasic(); }
+}
+let lastAutoTT = '';
+const WD_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
+function ttHit() {
+    const d = $('date_observe').value;
+    if (!d) return null;
+    const day = new Date(d + 'T12:00:00').getDay();
+    if (day < 1 || day > 5) return null;
+    const cls = $('grade_class').value, per = $('period').value;
+    const c = (settings.timetable || {})[cls];
+    const hit = (c && c[String(day)] && c[String(day)][per]) || null;
+    return hit ? { day, cls, per, subject: hit.subject, teacher: hit.teacher } : null;
+}
+let lastTTKey = '';
+function applyTimetable() {
+    const hint = $('tt_hint');
+    const hit = ttHit();
+    if (!hit) { hint.style.display = 'none'; return; }
+    const key = $('date_observe').value + '|' + hit.cls + '|' + hit.per;
+    const newContext = key !== lastTTKey;
+    lastTTKey = key;
+    const opts = [...$('subject').options].map(o => o.value);
+    if (hit.subject && !opts.includes(hit.subject)) {
+        const o = document.createElement('option'); o.textContent = hit.subject; $('subject').appendChild(o);
+    }
+    if (hit.subject) { $('subject').value = hit.subject; toggleOther('subject'); }
+    const cur = $('teacher_name').value.trim();
+    let teacherSet = false;
+    if (hit.teacher && (newContext || cur === '' || cur === lastAutoTeacher || cur === lastAutoTT)) { $('teacher_name').value = hit.teacher; lastAutoTT = hit.teacher; teacherSet = true; }
+    hint.textContent = '🗓️ 依課表：星期' + WD_NAMES[hit.day] + '・' + hit.per + '・' + hit.cls + ' 是「' + (hit.subject || '') + '」' + (hit.teacher ? '（' + hit.teacher + ' 老師）' : '') + (teacherSet ? '，已自動帶入，可再修改。' : '，科目已帶入；教師欄保留您填寫的值。');
+    hint.style.display = '';
+    syncBasic();
+}
+function applySettings() {
+    fillSelect($('grade_class'), settings.classes);
+    fillSelect($('subject'), settings.subjects);
+    $('teacher_list').innerHTML = settings.teachers.map(x => `<option value="${x}">`).join('');
+    toggleOther('grade_class'); toggleOther('subject');
+    refreshSubjects();
+}
+async function loadRemoteConfig() {
+    try {
+        const res = await fetch(GAS_URL + '?action=wt_config');
+        const cfg = await res.json();
+        if (cfg && cfg.classes && cfg.classes.length) {
+            const keep = { cls: $('grade_class').value, subj: $('subject').value };
+            settings = { classes: cfg.classes.slice(), subjects: cfg.subjects.slice(), teachers: cfg.teachers || [], peike: cfg.peike || {}, peikeRows: cfg.peikeRows || [], timetable: cfg.timetable || {}, timeRows: cfg.timeRows || [] };
+            if (!settings.classes.includes('其他')) settings.classes.push('其他');
+            if (!settings.subjects.includes('其他')) settings.subjects.push('其他');
+            localStorage.setItem(LS_CONF, JSON.stringify(settings));
+            applySettings();
+            if (settings.classes.includes(keep.cls)) $('grade_class').value = keep.cls;
+            refreshSubjects();
+            if (keep.subj) { const opts = [...$('subject').options].map(o => o.value); if (opts.includes(keep.subj)) { $('subject').value = keep.subj; toggleOther('subject'); } }
+            syncBasic();
+            if (!window._hadDraft) applyTimetable();
+        }
+    } catch (e) { /* 離線或端點未部署觀課模組前：沿用快取／預設名單，全部欄位仍可手動填寫 */ }
+}
+$('grade_class').addEventListener('change', () => { toggleOther('grade_class'); refreshSubjects(); applyTimetable(); syncBasic(); });
+$('subject').addEventListener('change', () => { toggleOther('subject'); autofillTeacher(); syncBasic(); });
+$('date_observe').addEventListener('change', () => { applyTimetable(); syncBasic(); });
+$('period').addEventListener('change', () => { applyTimetable(); syncBasic(); });
+
+/* ═══════ 基本欄位同步（DOM → S） ═══════ */
+function syncBasic() {
+    S.observer = $('observer').value; S.date = $('date_observe').value; S.period = $('period').value;
+    S.cls = $('grade_class').value; S.clsOther = $('grade_class_other').value;
+    S.subject = $('subject').value; S.subjectOther = $('subject_other').value;
+    S.teacher = $('teacher_name').value; S.unit = $('unit').value; S.goal = $('goal').value;
+    S.focusOther = $('focus_other').value; S.consensus = $('consensus').value;
+    S.dict.fact = $('dict-fact').value; S.dict.quote = $('dict-quote').value; S.dict.highlight = $('dict-highlight').value;
+    S.praiseOther = $('praise_other').value; S.inquiryOther = $('inquiry_other').value; S.aiSummary = $('ai_summary').value;
+    updateSummaries();
+}
+
+/* ═══════ 晶片組（焦點／肯定／詢問） ═══════ */
+function chipBox(boxId, options, selected, onChange) {
+    const box = $(boxId);
+    box.innerHTML = options.map(o =>
+        `<label class="chip"><input type="checkbox" value="${o.replace(/"/g, '&quot;')}" ${selected.includes(o) ? 'checked' : ''}><span>${o}</span></label>`).join('');
+    box.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => {
+        const vals = [...box.querySelectorAll('input:checked')].map(x => x.value);
+        onChange(vals); vibrate(8); saveDraft();
+    }));
+}
+function renderOptionBoxes() {
+    chipBox('focus_box', FOCUS_OPTIONS, S.focus, v => { S.focus = v; });
+    chipBox('praise_box', PRAISE_OPTIONS, S.praise, v => { S.praise = v; });
+    chipBox('inquiry_box', INQUIRY_OPTIONS, S.inquiry, v => { S.inquiry = v; });
+    renderCompBoxes();
+}
+/* 核心素養晶片（存代碼）與議題融入晶片 */
+function renderCompBoxes() {
+    const box = $('comp_box');
+    box.innerHTML = COMPETENCIES.map(c =>
+        `<label class="chip"><input type="checkbox" value="${c.code}" ${S.competencies.includes(c.code) ? 'checked' : ''}><span>${c.code} ${c.name}</span></label>`).join('');
+    box.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => {
+        S.competencies = [...box.querySelectorAll('input:checked')].map(x => x.value);
+        vibrate(8); saveDraft();
+    }));
+    const ib = $('issue_box');
+    ib.innerHTML = ISSUES.map(o =>
+        `<label class="chip"><input type="checkbox" value="${o}" ${S.issues.includes(o) ? 'checked' : ''}><span>${o}</span></label>`).join('');
+    ib.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => {
+        S.issues = [...ib.querySelectorAll('input:checked')].map(x => x.value);
+        vibrate(8); saveDraft();
+    }));
+    if (S.issues.length) { $('issue_wrap').style.display = ''; $('issue_toggle').textContent = '收合 ▴'; }
+}
+$('issue_toggle').addEventListener('click', () => {
+    const w = $('issue_wrap');
+    const open = w.style.display !== 'none';
+    w.style.display = open ? 'none' : '';
+    $('issue_toggle').textContent = open ? '展開 ▾' : '收合 ▴';
+});
+
+/* ═══════ 四時段卡 ═══════ */
+function segLen() { return parseInt($('seg_len').value, 10) || 10; }
+function segRange(i) { const m = segLen(); return (i * m) + '-' + ((i + 1) * m) + "'"; }
+function renderTabs() {
+    $('ptabs').innerHTML = PERIOD_NAMES.map((n, i) =>
+        `<button type="button" class="ptab ${i === activePeriod ? 'on' : ''}" data-ptab="${i}">${n}<small>${segRange(i)}</small></button>`).join('');
+    document.querySelectorAll('[data-ptab]').forEach(b => b.addEventListener('click', () => setActivePeriod(+b.dataset.ptab, true)));
+}
+function renderPeriods() {
+    $('periods').innerHTML = S.periods.map((p, i) => `
+    <div class="pcard ${i === activePeriod ? 'active' : ''}" id="pcard-${i}">
+        <div class="flex items-center justify-between">
+            <div class="text-[17px] font-black text-slate-800">${PERIOD_NAMES[i]} <span class="text-sm font-bold text-slate-400">${segRange(i)}</span></div>
+            ${i === activePeriod ? '<span class="pcard-badge text-[11px] font-black px-2 py-1 rounded-full" style="background:#b18a50;color:#fff">目前時段</span>' : ''}
+        </div>
+        <div class="text-[15px] font-black text-slate-500 mt-3 mb-2">四學模式（可複選）</div>
+        <div class="grid grid-cols-4 gap-2">
+            ${MODES.map(m => `<label class="mchip"><input type="checkbox" data-p="${i}" data-mode="${m}" ${p.modes.includes(m) ? 'checked' : ''}><span>${m}</span></label>`).join('')}
+        </div>
+        <div class="text-[15px] font-black text-slate-500 mt-4 mb-2">行為計數（點大鈕＋1・小鈕或長按可減一）</div>
+        <div class="space-y-2">
+            ${COUNTERS.map(c => `
+            <div class="counter-row">
+                <div class="c-label">${c.label}</div>
+                <div class="c-num" id="cnum-${i}-${c.key}">${p.counts[c.key]}</div>
+                <button type="button" class="c-minus" data-p="${i}" data-k="${c.key}">−</button>
+                <button type="button" class="c-plus" data-p="${i}" data-k="${c.key}">＋</button>
+            </div>`).join('')}
+        </div>
+        <div class="text-[15px] font-black text-slate-500 mt-4 mb-1">學習證據（點按切換）</div>
+        ${EVIDENCE_TIERS.map(t => `
+        <div class="text-[13px] font-black mt-2" style="color:${t.cls === 'hl' ? '#b45309' : t.cls === 'sk' ? '#0369a1' : '#64748b'}">${t.name}</div>
+        <div class="evrow">
+            ${t.items.map(ev => `<label class="evchip ${t.cls}"><input type="checkbox" data-p="${i}" data-ev="${ev}" ${p.evidence.includes(ev) ? 'checked' : ''}><span>${ev}</span></label>`).join('')}
+        </div>`).join('')}
+        <input type="text" class="field mt-1 ev-other" data-p="${i}" placeholder="「其他」證據說明（選填）" value="${(p.evOther || '').replace(/"/g, '&quot;')}" style="display:${p.evidence.includes('其他') ? '' : 'none'};padding:9px 14px;font-size:14px">
+        <div class="flex items-end gap-4 mt-3 flex-wrap">
+            <div style="flex:1;min-width:150px">
+                <div class="text-[15px] font-black text-slate-500">任務完成率 <span style="color:#b18a50" id="compv-${i}">${p.completion}%</span></div>
+                <input type="range" min="0" max="100" step="10" value="${p.completion}" data-p="${i}" class="comp-range">
+            </div>
+            <div>
+                <div class="text-[15px] font-black text-slate-500 mb-1">學習能量</div>
+                <div class="flex gap-1.5">
+                    ${[1, 2, 3, 4, 5].map(v => `<button type="button" class="edot ${p.energy >= v ? 'on' : ''}" data-p="${i}" data-v="${v}">${v}</button>`).join('')}
+                </div>
+            </div>
+        </div>
+    </div>`).join('');
+    bindPeriodEvents();
+    renderTabs();
+}
+function bindPeriodEvents() {
+    document.querySelectorAll('[data-mode]').forEach(inp => inp.addEventListener('change', () => {
+        const p = S.periods[+inp.dataset.p];
+        p.modes = [...document.querySelectorAll(`input[data-mode][data-p="${inp.dataset.p}"]:checked`)].map(x => x.dataset.mode);
+        vibrate(8); saveDraft();
+    }));
+    document.querySelectorAll('[data-ev]').forEach(inp => inp.addEventListener('change', () => {
+        const p = S.periods[+inp.dataset.p];
+        p.evidence = [...document.querySelectorAll(`input[data-ev][data-p="${inp.dataset.p}"]:checked`)].map(x => x.dataset.ev);
+        const other = document.querySelector(`.ev-other[data-p="${inp.dataset.p}"]`);
+        if (other) other.style.display = p.evidence.includes('其他') ? '' : 'none';
+        vibrate(8); saveDraft(); updateSummaries();
+    }));
+    document.querySelectorAll('.ev-other').forEach(inp => inp.addEventListener('input', () => { S.periods[+inp.dataset.p].evOther = inp.value; saveDraft(); }));
+    document.querySelectorAll('.comp-range').forEach(inp => inp.addEventListener('input', () => {
+        S.periods[+inp.dataset.p].completion = parseInt(inp.value, 10) || 0;
+        $('compv-' + inp.dataset.p).textContent = inp.value + '%'; saveDraft();
+    }));
+    document.querySelectorAll('.edot').forEach(b => b.addEventListener('click', () => {
+        const p = S.periods[+b.dataset.p];
+        p.energy = +b.dataset.v; vibrate(8);
+        b.parentElement.querySelectorAll('.edot').forEach(d => d.classList.toggle('on', +d.dataset.v <= p.energy));
+        saveDraft();
+    }));
+    document.querySelectorAll('.c-minus').forEach(b => b.addEventListener('click', () => changeCount(+b.dataset.p, b.dataset.k, -1, b)));
+    document.querySelectorAll('.c-plus').forEach(b => {
+        let lpTimer = null, lpFired = false;
+        b.addEventListener('pointerdown', e => {
+            e.preventDefault(); lpFired = false;
+            lpTimer = setTimeout(() => { lpFired = true; changeCount(+b.dataset.p, b.dataset.k, -1, b); }, 550);
+        });
+        b.addEventListener('pointerup', e => {
+            e.preventDefault();
+            if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+            if (!lpFired) changeCount(+b.dataset.p, b.dataset.k, 1, b);
+        });
+        b.addEventListener('pointerleave', () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } });
+        b.addEventListener('contextmenu', e => e.preventDefault());
+    });
+}
+function changeCount(pi, key, delta, btn) {
+    const p = S.periods[pi];
+    p.counts[key] = Math.max(0, p.counts[key] + delta);
+    $('cnum-' + pi + '-' + key).textContent = p.counts[key];
+    if (btn) { btn.classList.add('flash'); setTimeout(() => btn.classList.remove('flash'), 130); }
+    vibrate(10); saveDraft(); updateSummaries();
+}
+function setActivePeriod(i, scroll) {
+    activePeriod = Math.max(0, Math.min(3, i));
+    document.querySelectorAll('.pcard').forEach((c, ci) => {
+        c.classList.toggle('active', ci === activePeriod);
+        const badge = c.querySelector('.pcard-badge');
+        if (badge) badge.remove();
+        if (ci === activePeriod) {
+            const head = c.querySelector('.flex.items-center.justify-between');
+            if (head) {
+                const b = document.createElement('span');
+                b.className = 'pcard-badge text-[11px] font-black px-2 py-1 rounded-full';
+                b.style.background = '#b18a50'; b.style.color = '#fff';
+                b.textContent = '目前時段';
+                head.appendChild(b);
+            }
+        }
+    });
+    document.querySelectorAll('[data-ptab]').forEach((t, ti) => {
+        t.classList.toggle('on', ti === activePeriod);
+        t.classList.toggle('done', ti < activePeriod);
+    });
+    if (scroll) {
+        const card = $('pcard-' + activePeriod);
+        if (card) setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+    }
+}
+
+/* ═══════ 上課模式計時 ═══════ */
+let classTimer = null, segRemain = 0, classStarted = false;
+function clockText() {
+    if (!classStarted) return '--:--';
+    const s = Math.max(0, segRemain);
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+function renderClock() { $('class-clock').textContent = clockText(); }
+function stopClass() {
+    if (classTimer) { clearInterval(classTimer); classTimer = null; }
+    $('class-toggle').textContent = classStarted ? '▶ 繼續' : '▶ 開始上課';
+}
+function startClass() {
+    if (!classStarted) { classStarted = true; segRemain = segLen() * 60; setActivePeriod(0, false); }
+    if (classTimer) { stopClass(); renderClock(); return; }
+    $('class-toggle').textContent = '⏸ 暫停';
+    classTimer = setInterval(() => {
+        segRemain--;
+        if (segRemain <= 0) {
+            vibrate([120, 60, 120]);
+            if (activePeriod < 3) {
+                segRemain = segLen() * 60;
+                setActivePeriod(activePeriod + 1, true);
+            } else {
+                // 四時段結束：停表、標記完成、自動展開議課段並捲過去
+                segRemain = 0; stopClass();
+                doneSecs[2] = true;
+                openSection(3, true);
+            }
+        }
+        renderClock();
+    }, 1000);
+    renderClock();
+}
+$('class-toggle').addEventListener('click', startClass);
+$('class-reset').addEventListener('click', () => {
+    stopClass(); classStarted = false; segRemain = 0; setActivePeriod(0, false); renderClock();
+});
+$('seg_len').addEventListener('change', () => {
+    if (classStarted && !classTimer) segRemain = segLen() * 60;
+    renderPeriods(); setActivePeriod(activePeriod, false); renderClock(); saveDraft();
+});
+
+/* ═══════ 語音速記（三欄各自辨識，錄音中整欄變色） ═══════ */
+let activeRec = null;
+function stopDict() {
+    if (activeRec) { try { activeRec.rec.stop(); } catch (e) {} activeRec = null; }
+    document.querySelectorAll('.dict-block').forEach(b => b.classList.remove('recording'));
+    document.querySelectorAll('.mic-btn').forEach(b => b.textContent = '🎙️ 語音輸入');
+}
+document.querySelectorAll('.mic-btn').forEach(btn => btn.addEventListener('click', () => {
+    const key = btn.dataset.dict;
+    if (activeRec && activeRec.key === key) { stopDict(); return; }
+    stopDict();
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { showMsg('這台裝置的瀏覽器不支援語音辨識，請直接打字輸入。'); return; }
+    const rec = new SR();
+    rec.lang = 'zh-TW'; rec.continuous = true; rec.interimResults = false;
+    rec.onresult = e => {
+        let txt = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) txt += e.results[i][0].transcript;
+        if (txt) {
+            const ta = $('dict-' + key);
+            ta.value = (ta.value + txt).slice(0, 4000);
+            syncBasic(); saveDraft();
+        }
+    };
+    rec.onend = () => { if (activeRec && activeRec.key === key) stopDict(); };
+    rec.onerror = () => { if (activeRec && activeRec.key === key) stopDict(); };
+    try { rec.start(); } catch (e) { return; }
+    activeRec = { key, rec };
+    $('dictblock-' + key).classList.add('recording');
+    btn.textContent = '⏹ 錄音中…點按停止';
+}));
+
+/* ═══════ 照片（手機端壓縮 ≤1280px，比照走察） ═══════ */
+function renderPhotoGrid() {
+    const g = $('photo_grid');
+    g.innerHTML = photosArr.map((p, i) =>
+        '<div style="position:relative">' +
+        '<img src="' + p.data + '" style="width:100%;height:84px;object-fit:cover;border-radius:12px">' +
+        '<button type="button" data-photo-del="' + i + '" style="position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:9999px;background:rgba(0,0,0,.65);color:#fff;font-weight:900;line-height:1">✕</button>' +
+        '</div>').join('');
+    g.querySelectorAll('[data-photo-del]').forEach(b => b.addEventListener('click', () => { photosArr.splice(+b.dataset.photoDel, 1); renderPhotoGrid(); updateSummaries(); }));
+    $('photo_count').textContent = photosArr.length ? '已選 ' + photosArr.length + '／3 張' : '';
+}
+['photo_cam_label', 'photo_lib_label'].forEach(id => $(id).addEventListener('click', (e) => {
+    if (photosArr.length >= 3) { e.preventDefault(); showMsg('照片最多 3 張，請先刪掉一張再拍。'); }
+}));
+async function handlePhotoFiles(files) {
+    const list = [...files].slice(0, 3 - photosArr.length);
+    for (const f of list) {
+        try {
+            const url = URL.createObjectURL(f);
+            const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+            const scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+            const cv = document.createElement('canvas');
+            cv.width = Math.round(img.naturalWidth * scale); cv.height = Math.round(img.naturalHeight * scale);
+            cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+            URL.revokeObjectURL(url);
+            photosArr.push({ data: cv.toDataURL('image/jpeg', 0.75) });
+        } catch (err) { /* 單張讀取失敗略過 */ }
+    }
+    renderPhotoGrid(); updateSummaries();
+}
+$('photo_cam').addEventListener('change', (e) => { handlePhotoFiles(e.target.files); e.target.value = ''; });
+$('photo_lib').addEventListener('change', (e) => { handlePhotoFiles(e.target.files); e.target.value = ''; });
+
+/* ═══════ 狀態列（小圓點＋短字，不彈窗） ═══════ */
+function setStatus(txt) { $('status-text').textContent = txt; }
+function renderNet() { $('net-dot').style.background = navigator.onLine ? '#16a34a' : '#d97706'; }
+window.addEventListener('online', () => { renderNet(); setStatus('已連上網路'); flushQueue(); });
+window.addEventListener('offline', () => { renderNet(); setStatus('目前離線・紀錄會先留在這台裝置'); });
+function showMsg(txt) {
+    const bar = $('msg-bar');
+    bar.textContent = txt; bar.style.display = '';
+    bar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => { bar.style.display = 'none'; }, 6000);
+}
+
+/* ═══════ 草稿自動存 ═══════ */
+let draftTimer = null;
+function saveDraft() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+        syncBasic();
+        try { localStorage.setItem(LS_DRAFT, JSON.stringify({ S, seg: segLen() })); } catch (e) {}
+        setStatus('草稿已存 ' + new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }));
+    }, 350);
+}
+function restoreDraft() {
+    const d = loadJSON(LS_DRAFT, null);
+    window._hadDraft = !!d;
+    $('observer').value = localStorage.getItem(LS_OBS) || '';
+    if (!d || !d.S) return;
+    S = Object.assign(freshState(), d.S);
+    S.periods = (S.periods || []).map((p, i) => Object.assign(freshPeriod(), p));
+    while (S.periods.length < 4) S.periods.push(freshPeriod());
+    if (d.seg) $('seg_len').value = String(d.seg);
+}
+function applyStateToDOM() {
+    $('observer').value = S.observer || ''; $('date_observe').value = S.date || new Date().toLocaleDateString('sv-SE');
+    $('period').value = S.period || '第一節';
+    if (S.cls) { const opts = [...$('grade_class').options].map(o => o.value); if (opts.includes(S.cls)) $('grade_class').value = S.cls; }
+    $('grade_class_other').value = S.clsOther || '';
+    refreshSubjects();
+    if (S.subject) { const opts = [...$('subject').options].map(o => o.value); if (opts.includes(S.subject)) { $('subject').value = S.subject; } }
+    $('subject_other').value = S.subjectOther || '';
+    toggleOther('grade_class'); toggleOther('subject');
+    $('teacher_name').value = S.teacher || ''; $('unit').value = S.unit || ''; $('goal').value = S.goal || '';
+    $('focus_other').value = S.focusOther || ''; $('consensus').value = S.consensus || '';
+    $('obs_code').textContent = S.code;
+    $('dict-fact').value = S.dict.fact || ''; $('dict-quote').value = S.dict.quote || ''; $('dict-highlight').value = S.dict.highlight || '';
+    $('praise_other').value = S.praiseOther || ''; $('inquiry_other').value = S.inquiryOther || ''; $('ai_summary').value = S.aiSummary || '';
+    renderOptionBoxes(); renderPeriods(); renderPhotoGrid(); updateSummaries();
+}
+document.addEventListener('input', e => { if (e.target.closest && (e.target.closest('#sec1') || e.target.closest('#sec3'))) syncBasic(); saveDraft(); });
+document.addEventListener('change', () => saveDraft());
+
+/* ═══════ 離線佇列（比照走察：補送時靠後端 client_id 查重，不會重複寫入） ═══════ */
+function getQueue() { return loadJSON(LS_QUEUE, []); }
+function renderQueue() {
+    const q = getQueue();
+    const b = $('queue-badge');
+    b.style.display = q.length ? '' : 'none';
+    b.textContent = q.length ? '・待送出 ' + q.length + ' 筆' : '';
+}
+async function obsCheck(id) {
+    const res = await fetch(GAS_URL + '?action=obs_check&id=' + encodeURIComponent(id));
+    const j = await res.json();
+    return !!(j && j.found);
+}
+async function flushQueue() {
+    const q = getQueue(); if (!q.length) { renderQueue(); return; }
+    const rest = [];
+    for (const p of q) {
+        let done = false;
+        try {
+            await fetch(GAS_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(p) });
+            await new Promise(r => setTimeout(r, 2000));
+            done = await obsCheck(p.client_id);
+        } catch (e) { done = false; }
+        if (!done) rest.push(p);
+    }
+    try { localStorage.setItem(LS_QUEUE, JSON.stringify(rest)); } catch (e) {}
+    renderQueue();
+    if (!rest.length) setStatus('待送出紀錄已全部補送完成');
+}
+function enqueue(payload) {
+    const q = getQueue(); q.push(payload);
+    try { localStorage.setItem(LS_QUEUE, JSON.stringify(q)); }
+    catch (e) { // 裝置儲存空間不足：紀錄先排隊，照片無法保留
+        payload.photos = []; payload.photosDropped = true;
+        try { localStorage.setItem(LS_QUEUE, JSON.stringify(q)); } catch (e2) {}
+    }
+    renderQueue();
+}
+
+/* ═══════ 議課摘要・本地組稿（階段一：模板草稿；階段二串 Gemini） ═══════ */
+$('gen_draft').addEventListener('click', () => {
+    syncBasic();
+    const modesUsed = [...new Set(S.periods.flatMap(p => p.modes))];
+    const evCount = {};
+    S.periods.forEach(p => p.evidence.forEach(ev => { evCount[ev] = (evCount[ev] || 0) + 1; }));
+    const topEv = Object.keys(evCount).sort((a, b) => evCount[b] - evCount[a]).slice(0, 5);
+    const tot = { speak: 0, ask: 0, help: 0, show: 0 };
+    S.periods.forEach(p => COUNTERS.forEach(c => tot[c.key] += p.counts[c.key]));
+    const energyLine = S.periods.map(p => p.energy).join(' → ');
+    const focusTxt = S.focus.concat(S.focusOther.trim() ? [S.focusOther.trim()] : []).join('、') || '（未指定）';
+    const praiseTxt = S.praise.concat(S.praiseOther.trim() ? [S.praiseOther.trim()] : []).join('；');
+    const inquiryTxt = S.inquiry.concat(S.inquiryOther.trim() ? [S.inquiryOther.trim()] : []).join('；');
+    let t = '本節「' + (subjVal() || '本課') + (S.unit ? '・' + S.unit : '') + '」由 ' + (S.teacher || '授課教師') + ' 老師授課，觀課焦點為：' + focusTxt + '。\n';
+    const compTxt = S.competencies.map(code => { const c = COMPETENCIES.find(x => x.code === code); return c ? code + ' ' + c.name : code; }).join('、');
+    if (compTxt) t += '本節對應核心素養：' + compTxt + (S.issues.length ? '；議題融入：' + S.issues.join('、') : '') + '。\n';
+    t += '課堂依序出現 ' + (modesUsed.length ? modesUsed.join('、') : '（未標記四學模式）') + ' 等學習模式；學生在 ' + (topEv.length ? topEv.join('、') : '各項學習證據') + ' 等方面有具體表現（發言 ' + tot.speak + ' 次、提問 ' + tot.ask + ' 次、互助 ' + tot.help + ' 次、發表 ' + tot.show + ' 次）。四個時段的學習能量為 ' + energyLine + '。\n';
+    if (S.dict.highlight.trim()) t += '學習亮點：' + S.dict.highlight.trim() + '\n';
+    if (praiseTxt) t += '值得肯定的是：' + praiseTxt + '。\n';
+    if (inquiryTxt) t += '議課時可以一起聊聊：' + inquiryTxt + '\n';
+    t += '（此為系統依觀課紀錄自動整理的草稿，請依議課現場情形修訂後再使用。）';
+    $('ai_summary').value = t;
+    S.aiSummary = t;
+    saveDraft();
+    setStatus('摘要草稿已產生，可直接修改');
+});
+
+/* ═══════ 送出 ═══════ */
+function buildPayload() {
+    syncBasic();
+    const periods = S.periods.map((p, i) => ({
+        time: segRange(i), modes: p.modes, counts: p.counts,
+        evidence: p.evidence.map(name => ({ name, tag: EV_TAG[name] || '' })),
+        evidenceOther: p.evOther, energy: p.energy, completion: p.completion
+    }));
+    const evidenceByCompetency = {};
+    S.periods.forEach(p => p.evidence.forEach(name => {
+        const tg = EV_TAG[name];
+        if (tg) evidenceByCompetency[tg] = (evidenceByCompetency[tg] || 0) + 1;
+    }));
+    const joinOpt = (arr, other) => arr.concat(other.trim() ? [other.trim()] : []).join('、');
+    return {
+        action: 'obs_submit',
+        client_id: 'obs' + Date.now() + Math.floor(Math.random() * 100000),
+        code: S.code, date: S.date, period: S.period,
+        cls: clsVal(), subject: subjVal(), unit: S.unit.trim(),
+        teacher: S.teacher.trim(), observer: S.observer.trim(),
+        goal: S.goal.trim(), competencies: S.competencies.slice(), issues: S.issues.slice(),
+        evidenceByCompetency,
+        focus: joinOpt(S.focus, S.focusOther), consensus: S.consensus.trim(),
+        periods, dictation: { fact: S.dict.fact, quote: S.dict.quote, highlight: S.dict.highlight },
+        praise: joinOpt(S.praise, S.praiseOther), inquiry: joinOpt(S.inquiry, S.inquiryOther),
+        aiSummary: S.aiSummary.trim(),
+        photos: photosArr.map(p => ({ data: p.data })),
+        importedFromV4: importedRaw || undefined
+    };
+}
+let lastPayload = null;
+let submitting = false;
+$('submit_btn').addEventListener('click', async () => {
+    if (submitting) return;
+    syncBasic();
+    let ok = true;
+    const need = (el, bad) => { el.classList.toggle('err', bad); if (bad) ok = false; };
+    need($('observer'), !S.observer.trim());
+    need($('teacher_name'), !S.teacher.trim());
+    need($('grade_class').value === '其他' ? $('grade_class_other') : $('grade_class'), !clsVal());
+    need($('subject').value === '其他' ? $('subject_other') : $('subject'), !subjVal());
+    if (!ok) { openSection(1, true); showMsg('還有必填欄位沒完成：觀課教師、班級、科目、授課教師（已用紅框標出）。'); return; }
+
+    const payload = buildPayload();
+    lastPayload = payload;
+    submitting = true;
+    const btn = $('submit_btn'); const oldText = btn.textContent;
+    btn.disabled = true; btn.textContent = '送出中…';
+    let delivered = false;
+    try {
+        await fetch(GAS_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
+        for (let t = 0; t < 8 && !delivered; t++) {
+            await new Promise(r => setTimeout(r, 2500));
+            try { delivered = await obsCheck(payload.client_id); } catch (e) {}
+        }
+    } catch (err) { delivered = false; }
+    btn.disabled = false; btn.textContent = oldText; submitting = false;
+    localStorage.setItem(LS_OBS, S.observer);
+
+    if (delivered) {
+        try { localStorage.removeItem(LS_DRAFT); } catch (e) {}
+        showDone(payload, true);
+    } else {
+        enqueue(payload);
+        showDone(payload, false);
+    }
+});
+function showDone(payload, delivered) {
+    doneSecs[3] = true;
+    $('done_title').textContent = delivered ? '紀錄已送出' : '已先留在這台裝置';
+    $('done_note').textContent = delivered
+        ? '已寫入試算表「06_觀課紀錄」・觀課代碼 ' + payload.code
+        : '目前連不上後端，這筆已排入待送出清單，連上網路後開啟本頁會自動補送，不會遺失。';
+    let evN = 0; payload.periods.forEach(p => evN += (p.evidence || []).length);
+    $('done_summary').innerHTML =
+        '📅 ' + payload.date + ' ' + payload.period + '・' + payload.cls + '・' + payload.subject + (payload.unit ? '・' + payload.unit : '') + '<br>' +
+        '👩‍🏫 授課：' + payload.teacher + ' 老師・觀課：' + payload.observer + '<br>' +
+        '🔎 觀課焦點：' + (payload.focus || '（未指定）') + '<br>' +
+        '🧾 四時段證據共 ' + evN + ' 項・照片 ' + (payload.photos ? payload.photos.length : 0) + ' 張';
+    $('done_view').style.display = '';
+    $('done_view').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    updateSummaries();
+}
+$('dl_json').addEventListener('click', () => {
+    if (!lastPayload) return;
+    const blob = new Blob([JSON.stringify(lastPayload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '觀課紀錄-' + lastPayload.code + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+});
+$('again_btn').addEventListener('click', () => {
+    const obs = S.observer;
+    S = freshState(); S.observer = obs;
+    photosArr = []; importedRaw = null; lastPayload = null;
+    stopClass(); classStarted = false; segRemain = 0; activePeriod = 0;
+    try { localStorage.removeItem(LS_DRAFT); } catch (e) {}
+    $('done_view').style.display = 'none';
+    $('issue_wrap').style.display = 'none';
+    $('issue_toggle').textContent = '展開 ▾';
+    $('import-note').style.display = 'none';
+    $('import_file').value = '';
+    doneSecs[1] = doneSecs[2] = doneSecs[3] = false;
+    applyStateToDOM(); setActivePeriod(0, false); renderClock();
+    openSection(1, true);
+    setStatus('新的一節・觀課代碼 ' + S.code);
+});
+
+/* ═══════ 匯入 V4.0 舊紀錄（best-effort 對映；對映不到的保留在備份 JSON） ═══════ */
+$('import_file').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    try {
+        const raw = JSON.parse(await f.text());
+        importedRaw = raw;
+        const t = raw.texts || {};
+        const ns = freshState();
+        if (raw.obsCode) ns.code = raw.obsCode;
+        ns.observer = t.obsName || ''; ns.teacher = t.teachName || '';
+        ns.date = t.date || ns.date; ns.goal = t.goal || '';
+        ns.clsOther = ''; ns.subjectOther = '';
+        ns.cls = t.className || ''; ns.subject = t.subject || '';
+        ns.focusOther = t.focusOther || ''; ns.praiseOther = t.praiseOther || ''; ns.inquiryOther = t.inquiryOther || '';
+        ns.aiSummary = t.aiSummary || '';
+        ns.dict = { fact: t.dictFact || '', quote: t.dictQuote || '', highlight: t.dictHighlight || '' };
+        ns.focus = (raw.focusOptions || []).filter(o => o.checked).map(o => o.label);
+        ns.praise = (raw.praiseOptions || []).filter(o => o.checked).map(o => o.label);
+        ns.inquiry = (raw.inquiryOptions || []).filter(o => o.checked).map(o => o.label);
+        const modeMap = { '自': '自學', '導': '導學', '共': '共學', '互': '互學' };
+        for (let i = 0; i < 4; i++) {
+            const p = ns.periods[i];
+            const m = (raw.modes || [])[i];
+            if (m) p.modes = [modeMap[m] || m];
+            COUNTERS.forEach(c => { p.counts[c.key] = ((raw.periodCounts || {})[c.key] || [])[i] || 0; });
+            p.energy = (raw.energy || [])[i] || 3;
+            p.completion = (raw.completion || [])[i] || 0;
+            p.evOther = (raw.evidenceOtherTexts || [])[i] || '';
+        }
+        const sel = raw.evidenceSelection || {};
+        Object.keys(sel).forEach(k => {
+            if (!sel[k]) return;
+            const dash = k.indexOf('-');
+            if (dash < 0) return;
+            const pi = parseInt(k.slice(0, dash), 10);
+            const ev = k.slice(dash + 1);
+            if (pi >= 0 && pi < 4 && !ns.periods[pi].evidence.includes(ev)) ns.periods[pi].evidence.push(ev);
+        });
+        S = ns;
+        photosArr = [];
+        (raw.photos || []).slice(0, 3).forEach(ph => {
+            const data = typeof ph === 'string' ? ph : (ph && ph.data) || '';
+            if (data) photosArr.push({ data });
+        });
+        // 班級／科目若不在名單中，改走「其他」手填，值不遺失
+        const clsOpts = [...$('grade_class').options].map(o => o.value);
+        if (S.cls && !clsOpts.includes(S.cls)) { S.clsOther = S.cls; S.cls = '其他'; $('grade_class').value = '其他'; $('grade_class_other').value = S.clsOther; }
+        applyStateToDOM();
+        if (S.cls === '其他') { $('grade_class').value = '其他'; $('grade_class_other').value = S.clsOther; toggleOther('grade_class'); }
+        const note = $('import-note');
+        note.style.display = ''; note.textContent = '・已匯入 V4.0 紀錄 ' + S.code;
+        setStatus('已匯入 V4.0 舊紀錄，請檢查後送出');
+        saveDraft();
+    } catch (err) {
+        showMsg('這個檔案讀不懂，請確認是 V4.0 匯出的 JSON 備份檔。');
+    }
+    e.target.value = '';
+});
+
+/* ═══════ 初始化 ═══════ */
+applySettings();
+restoreDraft();
+applyStateToDOM();
+if (!window._hadDraft) applyTimetable();
+setActivePeriod(0, false);
+renderClock();
+renderNet();
+renderQueue();
+setStatus('準備完成');
+loadRemoteConfig();
+flushQueue();
+</script>
+</body>
+</html>
